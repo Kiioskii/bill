@@ -1,36 +1,43 @@
-version: "3.8"
 services:
   backend:
     build: ./backend
     container_name: backend
-    restart: always
+    restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
       - pdf-service
     networks:
       - app_network
+    # SUPABASE_*, OPENAI_API_KEY itd. (plik nie trafia do obrazu ani do repo)
+    env_file:
+      - ./backend/.env
     environment:
-      - NODE_ENV=development
       - PDF_SERVICE_URL=http://pdf-service:8000
 
   frontend:
     build: ./frontend
     container_name: frontend
-    restart: always
+    restart: unless-stopped
+    # Vite 7 zamyka serwer dev, gdy stdin się kończy
+    stdin_open: true
     ports:
       - "5173:5173"
     depends_on:
       - backend
     networks:
       - app_network
+    # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+    env_file:
+      - ./frontend/.env
     environment:
-      - VITE_API_URL=http://backend:3000
+      # Adres widziany z przeglądarki, nie z sieci Dockera
+      - VITE_API_URL=http://localhost:3000/
 
   pdf-service:
     build: ./services/pdf
     container_name: pdf-service
-    restart: always
+    restart: unless-stopped
     ports:
       - "8000:8000"
     networks:

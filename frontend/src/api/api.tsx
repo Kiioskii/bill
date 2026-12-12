@@ -1,8 +1,9 @@
 import axios from "axios";
 import { supabase } from "@/lib/supabaseClient";
+import { env } from "@/config/env";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000/",
+  baseURL: env.apiUrl,
 });
 
 api.interceptors.request.use(async (config) => {

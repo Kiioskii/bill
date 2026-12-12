@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import Sidebar from "../components/sidebar";
+import Sidebar from "../components/Sidebar";
 import { Sheet } from "@/components/ui/sheet";
 import { toggleSheet } from "../model/sheetSlice";
 import SheetComponent from "../components/Sheet";
