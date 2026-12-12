@@ -1,7 +1,15 @@
 import { Input } from "@/components/ui/input";
 import { GripVertical, Trash2 } from "lucide-react";
+import type { QuizAnswerOption } from "../../types/Quiz";
 
-export const AnswerOptionItem = ({ option, onToggleCorrect, onTextChange, onDelete }) => {
+type AnswerOptionItemProps = {
+    option: QuizAnswerOption;
+    onToggleCorrect: () => void;
+    onTextChange: (text: string) => void;
+    onDelete: () => void;
+};
+
+export const AnswerOptionItem = ({ option, onToggleCorrect, onTextChange, onDelete }: AnswerOptionItemProps) => {
     return (
         <div className="flex items-center gap-3 border rounded-md p-3 hover:bg-gray-50 transition">
             <GripVertical className="text-gray-400 w-4 h-4" />

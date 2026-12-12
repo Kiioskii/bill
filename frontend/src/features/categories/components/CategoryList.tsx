@@ -15,10 +15,11 @@ const CategoryList = () => {
   const openCreateQuiz = useAppSelector((state) => state.quizzes.isOpen);
 
   const [addCategory, setAddCategory] = useState<boolean>(false);
-  const [openNewFileDialog, setOpenNewFileDialog] = useState<boolean | string>(
-    false
+  // id kategorii, do której dodajemy plik (null = dialog zamknięty)
+  const [openNewFileDialog, setOpenNewFileDialog] = useState<string | null>(
+    null
   );
-  const { data, error, isPending } = useCategoryList();
+  const { data, isPending } = useCategoryList();
 
   if (isPending)
     return (
@@ -48,6 +49,7 @@ const CategoryList = () => {
         {Array.isArray(data) ? (
           data?.map((item) => (
             <CategoryRow
+              key={item.id}
               item={item}
               addNewDocumentHandler={setOpenNewFileDialog}
             />
@@ -66,17 +68,20 @@ const CategoryList = () => {
       {openCreateQuiz && (
         <Dialog
           title={"Create quiz"}
-          toggleOpen={(isOpen) => dispatch(displayCreatePanel(isOpen))}
+          toggleOpen={(isOpen: boolean) => dispatch(displayCreatePanel(isOpen))}
         >
           <CreateQuizComponent />
         </Dialog>
       )}
 
       {openNewFileDialog && (
-        <Dialog title={"Add new file"} toggleOpen={setOpenNewFileDialog}>
+        <Dialog
+          title={"Add new file"}
+          toggleOpen={() => setOpenNewFileDialog(null)}
+        >
           <CreateFileComponent
             categoryId={openNewFileDialog}
-            closeHandle={setOpenNewFileDialog}
+            closeHandle={() => setOpenNewFileDialog(null)}
           />
         </Dialog>
       )}

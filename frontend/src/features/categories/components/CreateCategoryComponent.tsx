@@ -1,12 +1,16 @@
-import { createElement, useEffect, useState } from "react";
-import * as FaIcons from "react-icons/fa";
+import { createElement, useState } from "react";
+import { FaIcons } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ColorSelector from "./ColorSelector";
 import { useCreateCategory } from "../hooks/useCreateCategory";
 import SelectIcon from "@/components/select-icon";
 
-const CreateCategoryComponent = ({ toggleOpen }) => {
+const CreateCategoryComponent = ({
+  toggleOpen,
+}: {
+  toggleOpen: (open: boolean) => void;
+}) => {
   const [name, setName] = useState<string>("");
   const [color, setColor] = useState<string>("blue-500");
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
@@ -24,7 +28,7 @@ const CreateCategoryComponent = ({ toggleOpen }) => {
       },
       {
         onSuccess: () => {
-          toggleOpen();
+          toggleOpen(false);
         },
       }
     );

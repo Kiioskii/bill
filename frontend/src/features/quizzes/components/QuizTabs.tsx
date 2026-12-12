@@ -3,8 +3,7 @@ import { useListQuiz } from "../hooks/useListQuiz";
 import Tab from "./Tab";
 
 const QuizTabs = () => {
-    const { data, error, isPending } = useListQuiz();
-    console.log("list data", data);
+    const { data, isPending } = useListQuiz();
 
     if (isPending)
         return (
@@ -15,7 +14,7 @@ const QuizTabs = () => {
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {data.map((quiz) => (
+            {(data ?? []).map((quiz) => (
                 <Tab data={quiz} key={quiz.id} />
             ))}
         </div>

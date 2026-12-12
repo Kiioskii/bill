@@ -1,30 +1,14 @@
 import * as React from "react";
 import {
-  IconCamera,
   IconChartBar,
   IconDashboard,
   IconDatabase,
-  IconFileAi,
-  IconFileDescription,
   IconFileWord,
-  IconFolder,
   IconHelp,
-  IconInnerShadowTop,
-  IconListDetails,
   IconReport,
-  IconSearch,
   IconSettings,
   IconUsers,
 } from "@tabler/icons-react";
-
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 
 import { NavDocuments } from "@/components/nav-documents";
 import { NavMain } from "@/components/nav-main";
@@ -66,14 +50,16 @@ const baseData = {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { lng } = useParams();
 
-  const withLang = (items: any[]) =>
+  type NavItem = { url: string; items?: NavItem[]; [key: string]: unknown };
+
+  const withLang = <T extends NavItem>(items: T[]): T[] =>
     items.map((item) => ({
       ...item,
       url: item.url.startsWith("/")
         ? `/${lng}${item.url}`
         : `/${lng}/${item.url}`,
       items: item.items ? withLang(item.items) : undefined,
-    }));
+    }) as T);
 
   const data = {
     ...baseData,

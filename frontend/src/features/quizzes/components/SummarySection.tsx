@@ -1,35 +1,36 @@
-import { FaCheck, FaStar } from "react-icons/fa6";
-import { FaArrowRight } from "react-icons/fa6";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { TbReload } from "react-icons/tb";
-import { FaEye } from "react-icons/fa";
-import { MdHome } from "react-icons/md";
+import { FaStar } from "react-icons/fa6";
 import { FaTrophy } from "react-icons/fa";
 import { FaCircleQuestion } from "react-icons/fa6";
 import { FaClock } from "react-icons/fa6";
 import { useMemo } from "react";
 import ScoreSummary from "./summary/ScoreSummary";
-import QuickStats from "./summary/QuickStats";
+import QuickStats, { type QuickStat } from "./summary/QuickStats";
 import DetailedStats from "./summary/DetailedStats";
 import { formatTime } from "../utils/formatTime";
 import FavoriteStats from "./summary/FavoriteStats";
 import PerformanceSection from "./summary/PerformanceSection";
 import ActionsSection from "./summary/ActionsSection";
+import type { QuizAnswer } from "../types/Quiz";
 
-const SummarySection = ({ answers, timeLeft }) => {
-  console.log("answers", answers);
+type SummarySectionProps = {
+  quizId?: string;
+  answers: QuizAnswer[];
+  timeLeft: number;
+};
 
+const SummarySection = ({ answers, timeLeft }: SummarySectionProps) => {
   const { correct, incorrect, skipped, favorites, score, time } =
     useMemo(() => {
       const correct = answers.filter((a) => a.status === "correct");
       const incorrect = answers.filter((a) => a.status === "incorrect");
       const skipped = answers.filter((a) => a.status === "skipped");
       const favorites = answers.filter((a) => a.isFavorite);
-      const score = Math.floor((correct.length * 100) / answers.length);
+      const score = answers.length
+        ? Math.floor((correct.length * 100) / answers.length)
+        : 0;
       const time = formatTime(15 * 60 - timeLeft);
       return { correct, incorrect, skipped, favorites, score, answers, time };
-    }, [answers]);
+    }, [answers, timeLeft]);
 
   const grade = () => {
     if (score < 50) return <p className="text-rose-600">F</p>;
@@ -40,7 +41,7 @@ const SummarySection = ({ answers, timeLeft }) => {
     if (score > 90) return <p className="text-green-400">A</p>;
   };
 
-  const quickStats = [
+  const quickStats: QuickStat[] = [
     {
       title: "Time taken",
       icon: <FaClock size={15} />,

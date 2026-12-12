@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "../hooks/useAuth";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export function SignUpForm({
   className,
@@ -20,7 +20,7 @@ export function SignUpForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     signUp.mutate({ email, password });
   };

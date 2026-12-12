@@ -1,10 +1,15 @@
 import { IoMdClose } from "react-icons/io";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
 import { useState } from "react";
 
-const SelectIcon = ({ setSelectedIcon, setShowIconPicker }) => {
+type SelectIconProps = {
+  setSelectedIcon: (iconName: string) => void;
+  setShowIconPicker: (show: boolean) => void;
+};
+
+const SelectIcon = ({ setSelectedIcon, setShowIconPicker }: SelectIconProps) => {
   const [search, setSearch] = useState<string>("");
 
   const allIcons = Object.keys(FaIcons);

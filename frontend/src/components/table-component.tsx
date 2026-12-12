@@ -6,11 +6,24 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useState } from "react";
+import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { FaSort, FaSortDown, FaSortUp } from "react-icons/fa6";
 
-const TableComponent = ({ data, columns, color, hoverRow }) => {
+type TableComponentProps<TData> = {
+  data: TData[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  columns: ColumnDef<TData, any>[];
+  color?: string;
+  hoverRow: (rowId: string | false) => void;
+};
+
+const TableComponent = <TData,>({
+  data,
+  columns,
+  hoverRow,
+}: TableComponentProps<TData>) => {
   const [rowSelection, setRowSelection] = useState({});
-  const [sorting, setSorting] = useState([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const table = useReactTable({
     data,

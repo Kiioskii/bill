@@ -28,11 +28,11 @@ export const useAuth = () => {
     }) => {
       return await loginService(email, password);
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       showToast("Logged In", "success");
     },
-    onError: (error: any) => {
-      showToast(error.response.data.message || "Auth error", "error");
+    onError: (error: Error) => {
+      showToast(error.message || "Auth error", "error");
     },
   });
 
@@ -46,11 +46,11 @@ export const useAuth = () => {
     }) => {
       return await signupService(email, password);
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       showToast("Success", "success");
     },
-    onError: (error: any) => {
-      showToast(error.response.data.message || "Auth error", "error");
+    onError: (error: Error) => {
+      showToast(error.message || "Auth error", "error");
     },
   });
 

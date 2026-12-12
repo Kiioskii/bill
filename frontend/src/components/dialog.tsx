@@ -1,7 +1,14 @@
 import { IoMdClose } from "react-icons/io";
+import type { ReactNode } from "react";
 import { Button } from "./ui/button";
 
-const Dialog = ({ title, children, toggleOpen }) => {
+type DialogProps = {
+  title: ReactNode;
+  children: ReactNode;
+  toggleOpen: (open: boolean) => void;
+};
+
+const Dialog = ({ title, children, toggleOpen }: DialogProps) => {
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
       <div className="bg-white p-4 rounded-xl w-fit max-h-[80vh] overflow-y-auto shadow-lg">

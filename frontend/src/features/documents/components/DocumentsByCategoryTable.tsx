@@ -1,5 +1,5 @@
 import TableComponent from "@/components/table-component";
-import { createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import { useDocumentList } from "../hooks/useDocumentList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FaRegCircleDot } from "react-icons/fa6";
@@ -9,7 +9,6 @@ import { useState } from "react";
 import { useEditDocument } from "../hooks/useEditDocument";
 import { showToast } from "@/lib/toast";
 import { FaPencilAlt } from "react-icons/fa";
-import { BsThreeDots } from "react-icons/bs";
 import { CiCirclePlus } from "react-icons/ci";
 import { LuNotebookPen } from "react-icons/lu";
 import { FaQuestion } from "react-icons/fa6";
@@ -20,19 +19,24 @@ import {
   displayCreatePanel,
   selectFiles,
 } from "@/features/quizzes/models/quizzesSlice";
-const columnHelper = createColumnHelper();
+import type { DocumentListItem } from "../types/Documents";
+
+type Dispatch = ReturnType<typeof useAppDispatch>;
+
+const columnHelper = createColumnHelper<DocumentListItem>();
 const getColumns = (
   color: string,
-  editNameHandler: string,
-  editingRowId,
-  setEditingRowId,
-  editingValue,
-  setEditingValue,
-  optionsRowId,
-  setOptionsRowId,
-  hoverRowId,
-  dispatch
-) => {
+  editNameHandler: (documentId: string, newName: string) => void,
+  editingRowId: string | null,
+  setEditingRowId: (rowId: string | null) => void,
+  editingValue: string,
+  setEditingValue: (value: string) => void,
+  optionsRowId: string | null,
+  setOptionsRowId: (rowId: string | null) => void,
+  hoverRowId: string | false,
+  dispatch: Dispatch
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): ColumnDef<DocumentListItem, any>[] => {
   return [
     {
       id: "select",
@@ -127,8 +131,9 @@ const getColumns = (
       cell: (info) => info.getValue(),
       size: 50,
     }),
-    columnHelper.accessor("note", {
-      cell: (info) => (
+    columnHelper.display({
+      id: "note",
+      cell: () => (
         <div className="p-1 rounded-sm w-fit flex flex-row gap-2 justify-between items-center hover:bg-gray-200 mx-auto">
           <LuNotebookPen /> Create notes
         </div>
@@ -136,9 +141,10 @@ const getColumns = (
       meta: { className: "text-center  justify-center " },
       size: 50,
     }),
-    columnHelper.accessor("quiz", {
+    columnHelper.display({
+      id: "quiz",
       cell: (info) => {
-        const fileId: string = info?.row?.original?.fileId;
+        const fileId = info.row.original.fileId;
 
         return (
           <div
@@ -155,8 +161,9 @@ const getColumns = (
       meta: { className: "text-center  justify-center " },
       size: 50,
     }),
-    columnHelper.accessor("options", {
-      header: (info) => (
+    columnHelper.display({
+      id: "options",
+      header: () => (
         <div className="w-full flex justify-center">
           <CiCirclePlus size={20} className="font-extrabold" />
         </div>
@@ -194,9 +201,9 @@ const DocumentsByCategoryTable = ({
 }) => {
   const dispatch = useAppDispatch();
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
-  const [editingValue, setEditingValue] = useState<string | null>(null);
+  const [editingValue, setEditingValue] = useState<string>("");
   const [optionsRowId, setOptionsRowId] = useState<string | null>(null);
-  const [hoverRowId, setHoverRowId] = useState(false);
+  const [hoverRowId, setHoverRowId] = useState<string | false>(false);
 
   const { mutate: editDocument } = useEditDocument();
 
@@ -225,8 +232,7 @@ const DocumentsByCategoryTable = ({
     dispatch
   );
 
-  const { data, error, isFetching, fetchNextPage, hasNextPage } =
-    useDocumentList(categoryId);
+  const { data, isFetching } = useDocumentList(categoryId);
 
   const documents = data?.pages.flatMap((page) => page) ?? [];
 

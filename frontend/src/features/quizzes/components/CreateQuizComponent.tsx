@@ -12,14 +12,15 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { createElement, useState, type FormEvent } from "react";
+import { createElement, useState, type ChangeEvent, type FormEvent } from "react";
 import { useCreateQuiz } from "../hooks/useCreateQuiz";
 import { useAppSelector } from "@/app/store";
 import ColorSelector from "@/features/categories/components/ColorSelector";
 import SelectIcon from "@/components/select-icon";
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
+import type { Difficulty } from "../types/Quiz";
 
-const levels = [
+const levels: { title: Difficulty; color: string }[] = [
     { title: "beginner", color: "accent-green-500" },
     { title: "easy", color: "accent-green-500" },
     { title: "medium", color: "accent-blue-500" },
@@ -33,7 +34,7 @@ const CreateQuizComponent = () => {
     const [value, setValue] = useState(2);
     const [title, setTitle] = useState<string>("");
     const [color, setColor] = useState<string>("blue");
-    const [difficulty, setDifficulty] = useState<string>("medium");
+    const [difficulty, setDifficulty] = useState<Difficulty>("medium");
     const [description, setDescription] = useState<string>("");
     const [questionsCount, setQuestionsCount] = useState<string>("Auto");
     const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
@@ -42,7 +43,7 @@ const CreateQuizComponent = () => {
 
     const { mutate: createQuiz, isPending } = useCreateQuiz();
 
-    const handleChange = (e) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const newValue = parseInt(e.target.value, 10);
         setValue(newValue);
         setDifficulty(levels[newValue].title);

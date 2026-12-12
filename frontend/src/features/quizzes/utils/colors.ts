@@ -1,4 +1,4 @@
-export const colors = {
+export const colors: Record<string, string> = {
     red: "bg-red-100 text-red-500",
     orange: "bg-orange-100 text-orange-500",
     yellow: "bg-yellow-100 text-yellow-400",

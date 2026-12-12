@@ -9,11 +9,9 @@ export const useEditDocument = () => {
   return useMutation({
     mutationKey: ["edit_document"],
     mutationFn: (data: EditDocumentData) => editDocumentRequest(data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries([
-        "category_document",
-        variables.documentId,
-      ]);
+    onSuccess: () => {
+      // Lista dokumentów jest kluczowana po categoryId, więc odświeżamy wszystkie
+      queryClient.invalidateQueries({ queryKey: ["category_document"] });
       showToast("Data updated successfully", "success");
     },
     onError: (error: Error) => {

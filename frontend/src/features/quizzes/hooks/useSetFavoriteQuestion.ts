@@ -8,9 +8,6 @@ export const useSetFavoriteQuestion = () => {
     return useMutation({
         mutationKey: ["set_favorite_question"],
         mutationFn: (data: { quizId: string; question: number }) => setFavoriteQuestion(data),
-        onSuccess: (_, variables) => {
-            // queryClient.invalidateQueries(["set_favorite_question", variables.quizId]);
-        },
         onError: (error) => {
             console.log("error", error);
             showToast(error.message || "Error occurred", "error");

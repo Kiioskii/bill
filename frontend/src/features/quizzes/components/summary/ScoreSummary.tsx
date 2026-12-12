@@ -1,6 +1,18 @@
 import { ScoreChart } from "./ScoreChart";
 
-const ScoreSummary = ({ correct, incorrect, skipped, score }) => {
+type ScoreSummaryProps = {
+  correct: number;
+  incorrect: number;
+  skipped: number;
+  score: number;
+};
+
+const ScoreSummary = ({
+  correct,
+  incorrect,
+  skipped,
+  score,
+}: ScoreSummaryProps) => {
   return (
     <div className="bg-white w-2/3  rounded-md p-5 flex flex-row border">
       <div className="flex flex-col w-2/3  items-center ">

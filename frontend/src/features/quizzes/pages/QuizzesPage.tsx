@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { FaSearch } from "react-icons/fa";
-import { Search } from "lucide-react";
 import { FaPlus } from "react-icons/fa6";
 import QuizTabs from "../components/QuizTabs";
 import { useTranslation } from "react-i18next";

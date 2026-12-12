@@ -1,7 +1,17 @@
 import { useEffect, useRef } from "react";
 import { BsThreeDots } from "react-icons/bs";
 
-export const OptionsMenu = ({ rowId, optionsRowId, setOptionsRowId }) => {
+type OptionsMenuProps = {
+  rowId: string;
+  optionsRowId: string | null;
+  setOptionsRowId: (rowId: string | null) => void;
+};
+
+export const OptionsMenu = ({
+  rowId,
+  optionsRowId,
+  setOptionsRowId,
+}: OptionsMenuProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

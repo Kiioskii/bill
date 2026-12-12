@@ -1,7 +1,7 @@
 import api from "@/api/api";
-import type { Category } from "../types/Category";
+import type { Category, NewCategory } from "../types/Category";
 
-export const createCategoryRequest = async (category: Category) => {
+export const createCategoryRequest = async (category: NewCategory) => {
   const response = await api.post("categories/create", category);
   return response.data;
 };

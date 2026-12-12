@@ -2,31 +2,21 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { createElement, useState } from "react";
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
 import { FaRegStar, FaStar } from "react-icons/fa";
 import { MdEdit } from "react-icons/md";
 import { useTranslation } from "react-i18next";
 import { useToggleFavorite } from "../hooks/useToggleFavorite";
 import { useNavigate, useParams } from "react-router-dom";
 import { colors } from "../utils/colors";
-interface QuizI {
-    id: string;
-    title: string;
-    description: string;
-    difficulty: "beginner" | "easy" | "medium" | "hard" | "expert";
-    icon: string;
-    color: string;
-    questions: string;
-    isFavorite: boolean;
-    completed: boolean;
-    progress: number;
-}
+import type { Difficulty, QuizListItem } from "../types/Quiz";
 
 interface TabProps {
-    data: QuizI;
+    data: QuizListItem;
 }
 
-const difficultyColors: Record<QuizI["difficulty"], string> = {
+const difficultyColors: Record<Difficulty, string> = {
+    beginner: "text-emerald-500 bg-emerald-100",
     easy: "text-emerald-500 bg-emerald-100",
     medium: "text-amber-500 bg-amber-100",
     hard: "text-red-500 bg-red-100",
@@ -43,8 +33,11 @@ const Tab = ({ data }: TabProps) => {
         difficulty = "medium",
         isFavorite = false,
         completed = false,
-        quiz_progress: progress = 0,
+        quiz_progress: progress = [],
     } = data;
+    // Brak wiersza w quiz_progress = quiz jeszcze nierozpoczęty
+    const answeredCount = Number(progress[0]?.answered_count ?? 0);
+    const progressPercent = questions ? Math.floor((answeredCount * 100) / questions) : 0;
     const navigate = useNavigate();
 
     const { t } = useTranslation("quizzes");
@@ -75,7 +68,7 @@ const Tab = ({ data }: TabProps) => {
                             color && `${colors[color]}`
                         )}
                     >
-                        {createElement(FaIcons[icon] || FaIcons.FaCog)}
+                        {createElement((icon && FaIcons[icon]) || FaIcons.FaCog)}
                     </div>
 
                     <div className="flex flex-col">
@@ -108,21 +101,21 @@ const Tab = ({ data }: TabProps) => {
                     <>
                         <p>{t("tab.completed")}</p>
                         <p className="text-emerald-500">
-                            {completed ? 100 : Math.floor((+progress[0].answered_count * 100) / questions)}%
+                            {completed ? 100 : progressPercent}%
                         </p>
                     </>
                 ) : (
                     <>
                         <p>{t("tab.progress")}</p>
                         <p className="text-indigo-500">
-                            {Math.floor((+progress[0].answered_count * 100) / questions)}%
+                            {progressPercent}%
                         </p>
                     </>
                 )}
             </div>
 
             <Progress
-                value={completed ? 100 : Math.floor((+progress[0].answered_count * 100) / questions)}
+                value={completed ? 100 : progressPercent}
                 color={cn("bg-indigo-600", completed && "bg-emerald-500")}
                 className="bg-indigo-400/20"
             />

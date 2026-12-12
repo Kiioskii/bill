@@ -1,12 +1,12 @@
 import api from "@/api/api";
-import type { CreateQuizPayload } from "../types/Quiz";
+import type { CreateQuizPayload, QuizAnswer, QuizData, QuizListItem } from "../types/Quiz";
 
 export const createQuiz = async (data: CreateQuizPayload) => {
     const response = await api.post("quizzes/create", data);
     return response.data;
 };
 
-export const listQuiz = async () => {
+export const listQuiz = async (): Promise<QuizListItem[]> => {
     const response = await api.get("quizzes/list");
     return response.data;
 };
@@ -16,7 +16,7 @@ export const toggleFavoriteRequest = async (data: { quizId: string; isFavorite: 
     return response.data;
 };
 
-export const getQuizDataRequest = async (quizId: string) => {
+export const getQuizDataRequest = async (quizId: string): Promise<QuizData> => {
     const response = await api.get("quizzes/getQuizData", {
         params: { quizId },
     });
@@ -47,7 +47,7 @@ export const unsetFavoriteQuestion = async (data: { quizId: string; question: nu
     return response.data;
 };
 
-export const saveQuizResult = async (data: { quizId: string; answers: any[] }) => {
+export const saveQuizResult = async (data: { quizId: string; answers: QuizAnswer[] }) => {
     const response = await api.post("quizzes/saveResult", data);
     return response.data;
 };

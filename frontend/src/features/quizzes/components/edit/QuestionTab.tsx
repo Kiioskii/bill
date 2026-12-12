@@ -1,6 +1,14 @@
 import { cn } from "@/lib/utils";
+import type { QuizQuestion } from "../../types/Quiz";
 
-const QuestionTab = ({ isSelected, data, number, handleSelectQuestion }) => {
+type QuestionTabProps = {
+    isSelected: boolean;
+    data: QuizQuestion;
+    number: string;
+    handleSelectQuestion: (id: string) => void;
+};
+
+const QuestionTab = ({ isSelected, data, number, handleSelectQuestion }: QuestionTabProps) => {
     return (
         <div
             onClick={() => {

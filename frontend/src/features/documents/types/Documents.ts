@@ -9,10 +9,17 @@ export type Document = {
   priority?: number;
 };
 
-export type DocumentPage = {
-  items: Document[];
-  nextCursor: string | null; // cursor-based pagination
+// Element listy z GET /documents/listByCategory (backend zwraca tablicę, bez kursora)
+export type DocumentListItem = {
+  id: UUID;
+  userId: UUID;
+  name: string;
+  filename: string;
+  fileId: string;
+  createdAt: string;
 };
+
+export type DocumentPage = DocumentListItem[];
 
 export type CreateDocumentPayload = {
   name: string;

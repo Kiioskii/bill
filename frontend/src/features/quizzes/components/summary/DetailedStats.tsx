@@ -2,8 +2,21 @@ import { IoClose } from "react-icons/io5";
 import { GoDash } from "react-icons/go";
 import { FaCheck, FaStar } from "react-icons/fa6";
 
-const DetailedStats = ({ correct, incorrect, skipped, answers, favorites }) => {
-  console.log("favorites", favorites);
+type DetailedStatsProps = {
+  correct: number;
+  incorrect: number;
+  skipped: number;
+  answers: number;
+  favorites: number;
+};
+
+const DetailedStats = ({
+  correct,
+  incorrect,
+  skipped,
+  answers,
+  favorites,
+}: DetailedStatsProps) => {
   return (
     <div className="bg-white w-full flex flex-col border rounded-md p-5 ">
       <div className="w-full grid grid-cols-4 gap-10">

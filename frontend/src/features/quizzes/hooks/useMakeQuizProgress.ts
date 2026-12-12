@@ -8,8 +8,8 @@ export const useMakeQuizProgress = () => {
     return useMutation({
         mutationKey: ["make_quiz_progress"],
         mutationFn: (data: { quizId: string; progress: number }) => makeQuizProgressRequest(data),
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: "get_quiz_list", exact: true, quizId: variables.quizId });
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["get_quiz_list"] });
         },
         onError: (error) => {
             console.log("error", error);

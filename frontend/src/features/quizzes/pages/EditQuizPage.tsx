@@ -8,35 +8,31 @@ import QuestionTab from "../components/edit/QuestionTab";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AnswerOptionItem } from "../components/edit/AnswerOptionItem";
+import type { QuizQuestion } from "../types/Quiz";
 
 const EditQuizPage = () => {
     const { quizId } = useParams<{ quizId: string }>();
     const { data, error, isLoading } = useGetQuizData(quizId!);
 
-    const [allData, setAllData] = useState<Record<string, any>>({});
+    const [allData, setAllData] = useState<Record<string, QuizQuestion>>({});
     const [selectedQuestion, setSelectedQuestion] = useState<string | null>(null);
 
     useEffect(() => {
         if (data?.questions) {
             const questions = data.questions;
 
-            setAllData(
-                questions.reduce((acc, item) => {
-                    const uid = uuidv4();
-                    acc[uid] = item;
-                    return acc;
-                }, {})
-            );
-            const firstId = Object.keys(questions)[0];
-            setSelectedQuestion(firstId);
+            const byId = questions.reduce<Record<string, QuizQuestion>>((acc, item) => {
+                acc[uuidv4()] = item;
+                return acc;
+            }, {});
+            setAllData(byId);
+            // Wybierz pierwsze pytanie po jego uid (wcześniej brany był indeks "0", który nie jest kluczem)
+            setSelectedQuestion(Object.keys(byId)[0] ?? null);
         }
     }, [data]);
 
     if (isLoading) return <p>Ładowanie...</p>;
     if (error) return <p>Błąd: {String(error)}</p>;
-
-    console.log("data", data);
-    console.log("allData", allData);
 
     const handleSelectQuestion = (id: string) => {
         setSelectedQuestion(id);
@@ -107,7 +103,7 @@ const EditQuizPage = () => {
         }));
     };
 
-    const handleTextChange = (number: string, newText: string) => {
+    const handleTextChange = (number: number, newText: string) => {
         if (!selectedQuestion) return;
         setAllData((prev) => ({
             ...prev,
@@ -211,7 +207,7 @@ const EditQuizPage = () => {
                                 <div className="space-y-3">
                                     {selected.answers.map((option, index) => (
                                         <AnswerOptionItem
-                                            key={option.id}
+                                            key={index}
                                             option={option}
                                             onToggleCorrect={() => handleToggleCorrect(index)}
                                             onTextChange={(text) => handleTextChange(index, text)}

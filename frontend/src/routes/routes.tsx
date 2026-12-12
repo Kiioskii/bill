@@ -6,12 +6,12 @@ import { HomePage } from "../features/dashboard/pages/HomePage";
 import { DocumentsPage } from "../features/documents/pages/DocumentsPage";
 import ProtectedRoute from "./ProtectedRoute";
 import { useTranslation } from "react-i18next";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import QuizzesPage from "@/features/quizzes/pages/QuizzesPage";
 import QuizPage from "@/features/quizzes/pages/QuizPage";
 import EditQuizPage from "@/features/quizzes/pages/EditQuizPage";
 
-const LanguageWrapper = ({ children }) => {
+const LanguageWrapper = ({ children }: { children: ReactNode }) => {
     const { i18n } = useTranslation();
     const { lng } = useParams();
 

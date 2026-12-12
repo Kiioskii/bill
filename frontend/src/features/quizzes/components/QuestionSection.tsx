@@ -1,12 +1,11 @@
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { createElement, useEffect, useState } from "react";
+import { createElement, useState } from "react";
 import { FaCircleCheck, FaRegStar, FaStar } from "react-icons/fa6";
 import { FaArrowRight } from "react-icons/fa";
 
-import { useGetQuizData } from "../hooks/useGetQuizData";
 
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
 import { Progress } from "@/components/ui/progress";
 import { colors } from "../utils/colors";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ import { useMakeQuizProgress } from "../hooks/useMakeQuizProgress";
 import { useSetFavoriteQuestion } from "../hooks/useSetFavoriteQuestion";
 import { useUnsetFavoriteQuestion } from "../hooks/useUnsetFavoriteQuestion";
 import Timer from "./summary/Timer";
+import type { AnswerStatus, QuizQuestion } from "../types/Quiz";
 
 const QuestionSection = ({
     quizId,
@@ -27,23 +27,20 @@ const QuestionSection = ({
     questions,
 }: {
     quizId: string;
-    timeLeft: number;
-    setTimeLeft: void;
-    handleFinish: void;
-    handleSaveAnswer: void;
+    setTimeLeft: (timeLeft: number) => void;
+    handleFinish: () => void;
+    handleSaveAnswer: (question: number, status: AnswerStatus, isFavorite: boolean) => void;
     color: string;
-    icon: string;
+    icon: string | null;
     progress: number;
     title: string;
-    questions: any[];
+    questions: QuizQuestion[];
 }) => {
     const letters = ["A", "B", "C", "D"];
 
-    console.log("questions", questions);
-
     const [getTime, setGetTime] = useState(false);
     const [questionNumber, setQuestionNumber] = useState(progress ?? 0);
-    const [favorite, setFavorite] = useState(questions[questionNumber].isFavorite || false);
+    const [favorite, setFavorite] = useState<boolean>(questions[questionNumber]?.isFavorite ?? false);
     const [selectedAnswer, setSelectedAnswer] = useState<number>(-1);
 
     const { t } = useTranslation("quizzes");
@@ -67,7 +64,7 @@ const QuestionSection = ({
         const isFavorite = favorite;
         const question = questionNumber;
         setSelectedAnswer(answer);
-        let status = "skipped";
+        let status: AnswerStatus = "skipped";
         if (answer === -1) {
             status = "skipped";
         } else {
@@ -83,7 +80,7 @@ const QuestionSection = ({
 
         setTimeout(() => {
             if (question + 1 < questions.length) {
-                setFavorite(questions[question + 1].isFavorite);
+                setFavorite(questions[question + 1].isFavorite ?? false);
             }
             makeProgress({ quizId, progress: questionNumber });
 
@@ -110,7 +107,7 @@ const QuestionSection = ({
                                 color && `${colors[color]}`
                             )}
                         >
-                            {createElement(FaIcons[icon] || FaIcons.FaCog)}
+                            {createElement((icon && FaIcons[icon]) || FaIcons.FaCog)}
                         </div>
                         <p className="text-xl text-slate-800">{title}</p>
                     </div>
@@ -162,6 +159,7 @@ const QuestionSection = ({
                     <div className="w-full font-semibold flex flex-col gap-5 mt-10 ">
                         {questions[questionNumber].answers.map((item, index) => (
                             <div
+                                key={index}
                                 onClick={() => {
                                     if (selectedAnswer === -1) {
                                         handleSelectAnswer(index);

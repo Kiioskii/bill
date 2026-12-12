@@ -8,9 +8,8 @@ export const useToggleFavorite = () => {
     return useMutation({
         mutationKey: ["add_quiz_to_favorites"],
         mutationFn: (data: { quizId: string; isFavorite: boolean }) => toggleFavoriteRequest(data),
-        onSuccess: (_, variables) => {
-            console.log("xxxx");
-            queryClient.invalidateQueries(["get_quiz_list", variables.quizId]);
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["get_quiz_list"] });
         },
         onError: (error) => {
             console.log("error", error);

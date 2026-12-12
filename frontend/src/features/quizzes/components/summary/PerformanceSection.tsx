@@ -1,12 +1,14 @@
 import { cn } from "@/lib/utils";
+import type { QuizAnswer } from "../../types/Quiz";
 
-const PerformanceSection = ({ answers }) => {
+const PerformanceSection = ({ answers }: { answers: QuizAnswer[] }) => {
   return (
     <div className="bg-white w-full flex flex-col border rounded-md p-5 gap-5 ">
       <p className="text-md font-semibold ">Performance Breakdown</p>
       <div className="flex flex-wrap gap-5">
         {answers.map((item, index) => (
           <div
+            key={index}
             className={cn(
               "w-10 h-10 rounded-md text-white font-semibold flex items-center justify-center",
               item.status === "correct" && "bg-emerald-500",

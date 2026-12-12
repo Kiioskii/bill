@@ -13,7 +13,7 @@ import {
 import { useCategoryList } from "@/features/categories/hooks/useCategoryList";
 import { showToast } from "@/lib/toast";
 import { createElement, useState, type FormEvent } from "react";
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
 import { useCreateDocument } from "../hooks/useCreateDocument";
 
 const CreateFileComponent = ({
@@ -21,6 +21,7 @@ const CreateFileComponent = ({
   closeHandle,
 }: {
   categoryId: string;
+  closeHandle: () => void;
 }) => {
   const { data, error, isPending } = useCategoryList();
 
@@ -42,7 +43,7 @@ const CreateFileComponent = ({
       { name, file, categoryId: category },
       {
         onSuccess: () => {
-          closeHandle(false);
+          closeHandle();
         },
       }
     );

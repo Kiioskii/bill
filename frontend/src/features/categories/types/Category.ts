@@ -4,3 +4,5 @@ export interface Category {
   color: string;
   icon: string;
 }
+
+export type NewCategory = Omit<Category, "id">;

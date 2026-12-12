@@ -25,7 +25,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export const ScoreChart = ({ score }) => {
+export const ScoreChart = ({ score }: { score: number }) => {
   return (
     <Card className="flex flex-col border-0 shadow-none">
       <CardContent className="flex-1 pb-0">

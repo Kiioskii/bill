@@ -1,4 +1,3 @@
-import React from "react";
 
 /**
  * Predefiniowana paleta. Każdy wpis zawiera:
@@ -88,11 +87,8 @@ export const PALETTE = [
   },
 ];
 
-/* helper: znajdź wpis w palecie po kluczu */
-const findPaletteItem = (key) => PALETTE.find((p) => p.key === key);
-
 /* helper: prosty test kontrastu (czy hex jest "jasny") - do wyboru koloru checkmarka */
-const isLightHex = (hex) => {
+const isLightHex = (hex: string) => {
   if (!hex) return false;
   const h = hex.replace("#", "");
   const r = parseInt(h.substring(0, 2), 16);
@@ -109,7 +105,13 @@ const isLightHex = (hex) => {
  *  - value: aktualna wartość (np. "blue-500" lub "#aabbcc")
  *  - onChange: funkcja (value) => void (zwraca key z palety lub hex)
  */
-const ColorSelector = ({ value = null, onChange }) => {
+const ColorSelector = ({
+  value = null,
+  onChange,
+}: {
+  value?: string | null;
+  onChange: (value: string) => void;
+}) => {
   return (
     <div className="space-y-2">
       <label className="text-sm font-medium block">Wybierz kolor</label>

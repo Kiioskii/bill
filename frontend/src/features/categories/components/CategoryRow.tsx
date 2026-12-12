@@ -1,11 +1,18 @@
 import { createElement, useState } from "react";
 import { TbTriangleInvertedFilled } from "react-icons/tb";
-import * as FaIcons from "react-icons/fa";
+import { FaIcons } from "@/lib/icons";
 import { HiDotsHorizontal } from "react-icons/hi";
 import { cn } from "@/lib/utils";
 import DocumentsByCategoryTable from "@/features/documents/components/DocumentsByCategoryTable";
+import type { Category } from "../types/Category";
 
-const CategoryRow = ({ item, addNewDocumentHandler }) => {
+const CategoryRow = ({
+  item,
+  addNewDocumentHandler,
+}: {
+  item: Category;
+  addNewDocumentHandler: (categoryId: string) => void;
+}) => {
   const [showTable, setShowTable] = useState<boolean>(false);
 
   return (
@@ -31,11 +38,11 @@ const CategoryRow = ({ item, addNewDocumentHandler }) => {
             item.color && `bg-${item.color}`
           )}
         >
-          {item.icon ? (
-            <>{createElement(FaIcons[item.icon], { size: 18 })} </>
-          ) : (
-            <>{createElement(FaIcons[FaBattleNet], { size: 18 })} </>
-          )}
+          <>
+            {createElement(FaIcons[item.icon] ?? FaIcons.FaBattleNet, {
+              size: 18,
+            })}{" "}
+          </>
           {item.name}
         </div>
         <div className="w-6 h-full rounded-sm hover:bg-gray-100 flex justify-center items-center cursor-pointer">
