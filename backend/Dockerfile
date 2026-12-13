@@ -5,6 +5,10 @@ WORKDIR /app
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 COPY package.json package-lock.json ./
 RUN npm ci
+# Słowniki BPE tokenizera (gpt-4 -> cl100k_base, gpt-4o -> o200k_base) pobieramy przy buildzie.
+# Biblioteka zapisuje je w node_modules/@microsoft/tiktokenizer/model/ i w runtime nie sięga już
+# do internetu (pod w prywatnym subnecie bez NAT, readOnlyRootFilesystem).
+RUN node -e "const t=require('@microsoft/tiktokenizer');Promise.all([t.createByModelName('gpt-4'),t.createByModelName('gpt-4o')]).then(()=>console.log('BPE files cached'))"
 COPY . .
 RUN npm run build && npm prune --omit=dev
 

@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
-import { Navigate } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 const ProtectedRoute = ({ children }: { children: ReactNode }) => {
+  const { lng = "pl" } = useParams();
   const [isLoading, setIsLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
@@ -27,7 +28,8 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   }
 
   if (!isLoggedIn) {
-    return <Navigate to="/login" replace />;
+    // Trasa logowania ma prefiks języka; samo "/login" pasowało do "/:lng" i wracało tutaj (pusta strona)
+    return <Navigate to={`/${lng}/login`} replace />;
   }
   return children;
 };

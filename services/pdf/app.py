@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
-from banks.ING_extract import ING_extract
+from banks.ING_extract import ING_extract, NoTransactionsFound
 from file_fetch import FileFetchError, download_pdf
 
 app = FastAPI(title="PDF Data Extractor", version="1.0.0")
@@ -17,6 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Parsery wyciągów; nowy bank = nowy wpis
+BANK_PARSERS = {
+    "ING": ING_extract,
+}
+
 class PdfUrlRequest(BaseModel):
     fileUrl: str
     bank: str
@@ -24,8 +29,13 @@ class PdfUrlRequest(BaseModel):
 @app.post('/extract/')
 async def extract_data_from_pdf(req: PdfUrlRequest):
     file_url = req.fileUrl
-    bank = req.bank
-    response = None
+    parser = BANK_PARSERS.get(req.bank)
+    # Sprawdzamy bank przed pobraniem pliku (wcześniej nieobsługiwany bank -> 200 z null)
+    if parser is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported bank. Supported: {', '.join(BANK_PARSERS)}",
+        )
 
     try:
         pdf_bytes = await run_in_threadpool(download_pdf, file_url)
@@ -36,10 +46,9 @@ async def extract_data_from_pdf(req: PdfUrlRequest):
         raise HTTPException(status_code=502, detail="Could not download file")
 
     try:
-        if(bank == "ING"):
-            response = await ING_extract(pdf_bytes)
+        return await parser(pdf_bytes)
+    except NoTransactionsFound as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         print(e)
-        raise HTTPException(status_code=500, detail=f"Extract PDF error: {str(e)}")
-
-    return response
+        raise HTTPException(status_code=500, detail="Extract PDF error")

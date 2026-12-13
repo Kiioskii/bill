@@ -6,6 +6,10 @@ import pandas as pd
 from fastapi.responses import JSONResponse
 import fitz 
 
+class NoTransactionsFound(ValueError):
+    """PDF poprawny, ale bez rozpoznanych transakcji (np. nie jest wyciągiem ING) -> 422."""
+
+
 async def ING_extract(pdf_content: bytes):
     # Plik pobiera app.py (file_fetch.download_pdf) – parser nie robi już requestów sieciowych
     pdf_bytes = io.BytesIO(pdf_content)
@@ -52,6 +56,9 @@ async def ING_extract(pdf_content: bytes):
                         row_data['date'] = None
                         row_data['amount'] = None
                         row_data['saldo'] = None
+
+    if not arr:
+        raise NoTransactionsFound("No transactions found in the statement")
 
     first_date = arr[0]["date"]
     last_date = arr[-1]["date"]

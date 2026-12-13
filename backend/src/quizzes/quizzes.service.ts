@@ -1,11 +1,15 @@
 import { AgentService } from './../agent/agent.service';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  HttpException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { supabase } from 'src/config/supabase';
 import { CreateQuizDto } from './dto/create-quiz-dto';
 import { FilesService } from 'src/files/files.service';
 import { ListQuizDto } from './dto/list-quiz-dto';
 import { ListQuizResponse } from './dto/list-quiz-response';
-import { QuizAnswerDto } from './dto/quiz-requests.dto';
+import { QuizAnswerDto, QuizQuestionDto } from './dto/quiz-requests.dto';
 
 @Injectable()
 export class QuizzesService {
@@ -216,9 +220,11 @@ export class QuizzesService {
         (item) => item.question,
       );
 
-      const questionsData = data[0].data.reduce((acc, item) => {
-        return item.quiz;
-      }, []);
+      // data = [{ quiz: [...] }, ...] – jeden wpis na plik źródłowy; łączymy pytania ze wszystkich
+      // (wcześniej reduce zwracał tylko pytania z ostatniego pliku)
+      const questionsData: any[] = (data[0].data ?? []).flatMap(
+        (item: { quiz?: unknown[] }) => item?.quiz ?? [],
+      );
 
       const questions = questionsData.map((item, index) => {
         return { ...item, isFavorite: favoriteArr.includes(index) };
@@ -234,8 +240,9 @@ export class QuizzesService {
 
       return response;
     } catch (err: any) {
+      if (err instanceof HttpException) throw err;
       console.error('err', err);
-      throw new Error(err?.message || 'Add to favorites failed');
+      throw new Error(err?.message || 'Get quiz data failed');
     }
   }
 
@@ -346,23 +353,30 @@ export class QuizzesService {
     }
   }
 
-  async updateQuiz(data: { quizId: string; userId: string; quiz: unknown[] }) {
-    const { quizId, userId, quiz } = data;
+  async updateQuiz(data: {
+    quizId: string;
+    userId: string;
+    questions: QuizQuestionDto[];
+  }) {
+    const { quizId, userId, questions } = data;
     await this.assertQuizOwner(userId, quizId);
 
-    try {
-      const { error } = await supabase
-        .from('quizzes')
-        .update({ data: quiz })
-        .eq('user_id', userId)
-        .eq('quiz_id', quizId);
-      if (error) {
-        throw new Error(error?.message || 'Save quiz result failed');
-      }
-      return;
-    } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Remove favorite question failed');
+    // Ten sam kształt co przy tworzeniu quizu: data = [{ quiz: [...] }]
+    const quiz = questions.map(({ question, answers }) => ({
+      question,
+      answers: answers.map(({ text, correct }) => ({ text, correct })),
+    }));
+
+    // Kolumny jak w insercie z createQuiz: id i owner_id (wcześniej quiz_id / user_id, których nie ma)
+    const { error } = await supabase
+      .from('quizzes')
+      .update({ data: [{ quiz }], questions_count: quiz.length })
+      .eq('id', quizId)
+      .eq('owner_id', userId);
+
+    if (error) {
+      console.error('err', error);
+      throw new Error(error.message || 'Update quiz failed');
     }
   }
 }

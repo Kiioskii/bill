@@ -10,6 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "../hooks/useAuth";
+import { Link, useParams } from "react-router-dom";
 import { useState, type FormEvent } from "react";
 
 export function SignUpForm({
@@ -17,6 +18,7 @@ export function SignUpForm({
   ...props
 }: React.ComponentProps<"div">) {
   const { signUp } = useAuth();
+  const { lng = "pl" } = useParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -69,9 +71,9 @@ export function SignUpForm({
             </div>
             <div className="mt-4 text-center text-sm">
               Already have account?{" "}
-              <a href="/login" className="underline underline-offset-4">
+              <Link to={`/${lng}/login`} className="underline underline-offset-4">
                 Log in
-              </a>
+              </Link>
             </div>
           </form>
         </CardContent>

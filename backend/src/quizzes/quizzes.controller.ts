@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Patch,
   Post,
   Query,
@@ -15,6 +16,7 @@ import { CreateQuizDto } from './dto/create-quiz-dto';
 import {
   FavoriteQuestionQueryDto,
   MakeProgressQueryDto,
+  QuizIdParamDto,
   QuizIdQueryDto,
   SaveResultDto,
   ToggleFavoriteDto,
@@ -92,11 +94,13 @@ export class QuizzesController {
     return this.quizzesService.saveResult({ userId, quizId, answers });
   }
 
-  @Patch('saveResult')
+  // Edycja pytań quizu (wcześniej myląco: PATCH /quizzes/saveResult)
+  @Patch(':id')
   async updateQuiz(
     @User('sub') userId: string,
-    @Body() { quizId, quiz }: UpdateQuizDto,
+    @Param() { id }: QuizIdParamDto,
+    @Body() { questions }: UpdateQuizDto,
   ) {
-    return this.quizzesService.updateQuiz({ userId, quizId, quiz });
+    return this.quizzesService.updateQuiz({ userId, quizId: id, questions });
   }
 }

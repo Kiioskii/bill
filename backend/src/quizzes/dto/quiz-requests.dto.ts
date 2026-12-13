@@ -1,7 +1,9 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
+  IsOptional,
   IsBoolean,
   IsIn,
   IsInt,
@@ -56,9 +58,43 @@ export class SaveResultDto extends QuizIdQueryDto {
   answers: QuizAnswerDto[];
 }
 
-export class UpdateQuizDto extends QuizIdQueryDto {
-  // Struktura pytań walidowana przy przepisywaniu edycji quizu (Bill fix pkt 18)
+export class QuizIdParamDto {
+  @IsDbId()
+  id: string;
+}
+
+export class QuizAnswerOptionDto {
+  @IsString()
+  @MaxLength(2000)
+  text: string;
+
+  @IsBoolean()
+  correct: boolean;
+}
+
+export class QuizQuestionDto {
+  @IsString()
+  @MaxLength(5000)
+  question: string;
+
   @IsArray()
-  @ArrayMaxSize(100)
-  quiz: unknown[];
+  @ArrayMinSize(2)
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => QuizAnswerOptionDto)
+  answers: QuizAnswerOptionDto[];
+
+  // Frontend odsyła pytania z flagą ulubionych; ulubione są w osobnej tabeli, więc jej nie zapisujemy
+  @IsOptional()
+  @IsBoolean()
+  isFavorite?: boolean;
+}
+
+export class UpdateQuizDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => QuizQuestionDto)
+  questions: QuizQuestionDto[];
 }
