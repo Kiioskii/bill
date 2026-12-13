@@ -1,5 +1,5 @@
 import api from "@/api/api";
-import type { CreateQuizPayload, QuizAnswer, QuizData, QuizListItem } from "../types/Quiz";
+import type { CreateQuizPayload, QuizAnswer, QuizData, QuizListItem, QuizQuestion } from "../types/Quiz";
 
 export const createQuiz = async (data: CreateQuizPayload) => {
     const response = await api.post("quizzes/create", data);
@@ -49,5 +49,12 @@ export const unsetFavoriteQuestion = async (data: { quizId: string; question: nu
 
 export const saveQuizResult = async (data: { quizId: string; answers: QuizAnswer[] }) => {
     const response = await api.post("quizzes/saveResult", data);
+    return response.data;
+};
+
+// PATCH /quizzes/:id: nadpisuje pytania quizu (edytor)
+export const updateQuizRequest = async (data: { quizId: string; questions: QuizQuestion[] }) => {
+    const { quizId, questions } = data;
+    const response = await api.patch(`quizzes/${encodeURIComponent(quizId)}`, { questions });
     return response.data;
 };

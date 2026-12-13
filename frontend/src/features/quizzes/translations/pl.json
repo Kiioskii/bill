@@ -14,5 +14,21 @@
         "questions": "Pytanie",
         "of": "z",
         "complete": "Ukończono"
+    },
+    "edit": {
+        "question": "Pytanie",
+        "discard": "Odrzuć zmiany",
+        "save_draft": "Zapisz szkic",
+        "save_continue": "Zapisz i wróć",
+        "saving": "Zapisywanie...",
+        "saved": "Quiz zapisany",
+        "errors": {
+            "no_questions": "Dodaj co najmniej jedno pytanie",
+            "too_many_questions": "Quiz może mieć najwyżej {{max}} pytań",
+            "empty_question": "Pytanie {{n}}: wpisz treść pytania",
+            "answers_count": "Pytanie {{n}}: potrzeba od {{min}} do {{max}} odpowiedzi",
+            "empty_answer": "Pytanie {{n}}: odpowiedzi nie mogą być puste",
+            "no_correct": "Pytanie {{n}}: zaznacz poprawną odpowiedź"
+        }
     }
 }

@@ -14,5 +14,21 @@
         "questions": "Questions",
         "of": "of",
         "complete": "Complete"
+    },
+    "edit": {
+        "question": "Question",
+        "discard": "Discard Changes",
+        "save_draft": "Save Draft",
+        "save_continue": "Save & Continue",
+        "saving": "Saving...",
+        "saved": "Quiz saved",
+        "errors": {
+            "no_questions": "Add at least one question",
+            "too_many_questions": "A quiz can have at most {{max}} questions",
+            "empty_question": "Question {{n}}: enter the question text",
+            "answers_count": "Question {{n}}: needs {{min}}–{{max}} answers",
+            "empty_answer": "Question {{n}}: answers cannot be empty",
+            "no_correct": "Question {{n}}: mark the correct answer"
+        }
     }
 }
