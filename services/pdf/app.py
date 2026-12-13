@@ -6,6 +6,7 @@ from pydantic import BaseModel
 import pandas as pd
 from banks.ING_extract import ING_extract, NoTransactionsFound
 from file_fetch import FileFetchError, download_pdf
+from pdf_validation import InvalidPdf, validate_pdf
 
 # Usługa wewnętrzna: woła ją tylko backend (bez przeglądarki), więc bez CORS.
 # Dokumentacja OpenAPI tylko po jawnym włączeniu (ENABLE_DOCS=1), domyślnie wyłączona.
@@ -56,9 +57,16 @@ async def extract_data_from_pdf(req: PdfUrlRequest):
         print(e)
         raise HTTPException(status_code=502, detail="Could not download file")
 
+    # Plik, który nie jest PDF-em (albo jest uszkodzony/zaszyfrowany), to błąd danych wejściowych:
+    # 422 zamiast 500 z parsera ("Failed to open stream")
+    try:
+        await run_in_threadpool(validate_pdf, pdf_bytes)
+    except InvalidPdf as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
     try:
         return await parser(pdf_bytes)
-    except NoTransactionsFound as e:
+    except (NoTransactionsFound, InvalidPdf) as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         print(e)

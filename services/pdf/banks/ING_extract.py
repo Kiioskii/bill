@@ -4,7 +4,7 @@ import pdfplumber
 import numpy as np
 import pandas as pd
 from fastapi.responses import JSONResponse
-import fitz 
+import pymupdf
 
 class NoTransactionsFound(ValueError):
     """PDF poprawny, ale bez rozpoznanych transakcji (np. nie jest wyciągiem ING) -> 422."""
@@ -22,7 +22,7 @@ async def ING_extract(pdf_content: bytes):
     amount_pattern = re.compile(r"(-?\d{1,3}(?:\s\d{3})*,\d{2})\sPLN")
     arr = []
 
-    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+    with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
         for page_num, page in enumerate(doc, start=1):
             blocks = page.get_text("dict")["blocks"]
             row_data = {"date": None, "saldo": None, "amount": None}
