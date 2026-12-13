@@ -1,9 +1,6 @@
 import { AgentService } from './../agent/agent.service';
-import {
-  HttpException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { toHttpError } from 'src/common/http-errors';
 import { supabase } from 'src/config/supabase';
 import { CreateQuizDto } from './dto/create-quiz-dto';
 import { FilesService } from 'src/files/files.service';
@@ -102,8 +99,7 @@ export class QuizzesService {
 
       await Promise.all(quizPromiseArr);
     } catch (err: any) {
-      console.log('err', err);
-      throw new Error(err?.message || 'Create new quiz failed');
+      throw toHttpError(err, 'Create new quiz failed');
     }
   }
 
@@ -165,11 +161,7 @@ export class QuizzesService {
 
       return response;
     } catch (err: any) {
-      if (err instanceof Error) {
-        console.error('Unexpected error: ', err.message);
-        throw err;
-      }
-      throw new Error('Unknown error occurred while listing quizzes');
+      throw toHttpError(err, 'List quizzes failed');
     }
   }
 
@@ -193,8 +185,7 @@ export class QuizzesService {
       }
       return data;
     } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Add to favorites failed');
+      throw toHttpError(err, 'Toggle favorite quiz failed');
     }
   }
 
@@ -240,9 +231,7 @@ export class QuizzesService {
 
       return response;
     } catch (err: any) {
-      if (err instanceof HttpException) throw err;
-      console.error('err', err);
-      throw new Error(err?.message || 'Get quiz data failed');
+      throw toHttpError(err, 'Get quiz data failed');
     }
   }
 
@@ -265,8 +254,7 @@ export class QuizzesService {
       }
       return;
     } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Add to favorites failed');
+      throw toHttpError(err, 'Save quiz progress failed');
     }
   }
 
@@ -292,8 +280,7 @@ export class QuizzesService {
       }
       return;
     } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Add favorite question failed');
+      throw toHttpError(err, 'Add favorite question failed');
     }
   }
 
@@ -318,8 +305,7 @@ export class QuizzesService {
       }
       return;
     } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Remove favorite question failed');
+      throw toHttpError(err, 'Remove favorite question failed');
     }
   }
 
@@ -348,8 +334,7 @@ export class QuizzesService {
       }
       return;
     } catch (err: any) {
-      console.error('err', err);
-      throw new Error(err?.message || 'Remove favorite question failed');
+      throw toHttpError(err, 'Save quiz result failed');
     }
   }
 

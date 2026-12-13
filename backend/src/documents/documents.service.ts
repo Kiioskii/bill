@@ -1,4 +1,11 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { supabase } from '../config/supabase';
 import { Document } from './documents.entity';
 import { v4 as uuidv4 } from 'uuid';
@@ -78,9 +85,9 @@ export class DocumentsService {
       .from('documents')
       .createSignedUrl(`${userId}/${fileId}`, 300);
 
-    if (error) {
-      this.logger.error('Supabase fetch failed', error);
-      throw new Error('Document do not found');
+    if (error || !data) {
+      this.logger.error('Supabase signed URL failed', error);
+      throw new NotFoundException('Document not found');
     }
 
     return data.signedUrl;
@@ -102,45 +109,61 @@ export class DocumentsService {
       .maybeSingle();
     if (!document) throw new NotFoundException('Document not found');
 
+    const { data, error } = await supabase.storage
+      .from('documents')
+      .createSignedUrl(`${userId}/${fileId}`, 300);
+
+    if (error || !data) {
+      this.logger.error('Supabase signed URL failed', error);
+      throw new NotFoundException('File not found');
+    }
+
+    const PDF_SERVICE_URL = process.env.PDF_SERVICE_URL!;
+    let reportData: { from: string; to: string; data: unknown };
     try {
-      const { data, error } = await supabase.storage
-        .from('documents')
-        .createSignedUrl(`${userId}/${fileId}`, 300);
-
-      if (error) {
-        this.logger.error('Supabase fetch failed', error);
-        throw new Error('Document do not found');
+      const response = await axios.post(
+        `${PDF_SERVICE_URL}/extract/`,
+        { fileUrl: data.signedUrl, bank: 'ING' },
+        { headers: { accept: 'application/json' }, timeout: 60_000 },
+      );
+      reportData = response.data;
+    } catch (err) {
+      // 400/422 z pdf-service (np. nieobsługiwany bank, brak transakcji) przekazujemy klientowi,
+      // reszta (timeout, 5xx, brak połączenia) to 502 – wcześniej wszystko kończyło się cichym 200
+      if (axios.isAxiosError(err) && err.response && err.response.status < 500) {
+        const detail = (err.response.data as { detail?: unknown })?.detail;
+        throw new HttpException(
+          typeof detail === 'string' ? detail : 'Could not extract data',
+          err.response.status,
+        );
       }
+      this.logger.error(
+        'pdf-service request failed',
+        axios.isAxiosError(err) ? err.message : err,
+      );
+      throw new BadGatewayException('PDF extraction service failed');
+    }
 
-      const PDF_SERVICE_URL = process.env.PDF_SERVICE_URL!;
-      const fileUrl = data.signedUrl;
-
-      const parms = { fileUrl: fileUrl, bank: 'ING' };
-
-      const response = await axios.post(`${PDF_SERVICE_URL}/extract/`, parms, {
-        headers: {
-          accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-      });
-
-      const reportData = response.data;
-
-      console.log('reportData', reportData);
-      const x = {
+    const { error: insertError } = await supabase.from('report_data').insert([
+      {
         user_id: userId,
         document_id: documentId,
         from: reportData.from,
         to: reportData.to,
         data: reportData.data,
-      };
-
-      const responseDB = await supabase.from('report_data').insert([x]);
-
-      // console.log('response', response.data);
-    } catch (err) {
-      console.log('err', err.message);
+      },
+    ]);
+    if (insertError) {
+      this.logger.error('Saving report_data failed', insertError);
+      throw new InternalServerErrorException('Saving extracted data failed');
     }
+
+    // Bez samych transakcji w odpowiedzi/logach (dane finansowe)
+    return {
+      from: reportData.from,
+      to: reportData.to,
+      count: Array.isArray(reportData.data) ? reportData.data.length : 0,
+    };
   }
 
   /**

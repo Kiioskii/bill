@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import * as FileType from 'file-type';
 import mime from 'mime-types';
 import { execFile } from 'child_process';
@@ -96,7 +100,7 @@ export class FilesService {
       .download(fileName);
 
     if (error || !data) {
-      throw new Error('Invalid file path: Can not find file in database');
+      throw new NotFoundException('File not found');
     }
     return data;
   }
@@ -271,7 +275,9 @@ export class FilesService {
     try {
       const mimeType = await this.getMimeType(fileName);
       if (!this.mimeTypes.document.mimes.includes(mimeType)) {
-        throw new Error(`Unsupported document file MIME type: ${mimeType}`);
+        throw new UnsupportedMediaTypeException(
+          `Unsupported document file MIME type: ${mimeType}`,
+        );
       }
 
       let content: string;
@@ -290,7 +296,9 @@ export class FilesService {
       } else if (mimeType === this.MIME_TYPES.pdf) {
         content = await this.readPdfFile(fileName);
       } else {
-        throw new Error(`Unsupported document file MIME type: ${mimeType}`);
+        throw new UnsupportedMediaTypeException(
+          `Unsupported document file MIME type: ${mimeType}`,
+        );
       }
 
       const additionalMetadata = {
@@ -324,7 +332,9 @@ export class FilesService {
     const mimeType = await this.getMimeType(filePath);
 
     if (!this.mimeTypes[type].mimes.includes(mimeType)) {
-      throw new Error(`Unsupported MIME type for ${type}: ${mimeType}`);
+      throw new UnsupportedMediaTypeException(
+        `Unsupported MIME type for ${type}: ${mimeType}`,
+      );
     }
   }
 
@@ -380,7 +390,7 @@ export class FilesService {
         break;
       }
       default:
-        throw new Error(`Unsupported file type: ${type}`);
+        throw new UnsupportedMediaTypeException(`Unsupported file type: ${type}`);
     }
 
     return { docs };

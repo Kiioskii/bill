@@ -1,11 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { supabase } from 'src/config/supabase';
-import { CreateCategoryDto } from './dto/create-category.dto';
+import { toHttpError } from 'src/common/http-errors';
 
 @Injectable()
 export class CategoriesService {
-  private readonly logger = new Logger(CategoriesService.name);
-
   async addCategory(dto: {
     userId: string;
     name: string;
@@ -26,10 +24,12 @@ export class CategoriesService {
         .select()
         .single();
 
+      // Wcześniej błąd Supabase był ignorowany i API zwracało 201 z category: null
+      if (error || !data) throw error ?? new Error('No category returned');
+
       return data;
-    } catch (err: any) {
-      this.logger.error('Supabase fetch failed', err);
-      throw new Error('Create new category failed');
+    } catch (err: unknown) {
+      throw toHttpError(err, 'Create new category failed');
     }
   }
 
@@ -40,14 +40,11 @@ export class CategoriesService {
         .select('*')
         .eq('user_id', userId);
 
-      if (error) {
-        console.log('error', error);
-      }
+      if (error) throw error;
 
-      return data;
-    } catch (err: any) {
-      this.logger.error('Supabase fetch failed', err);
-      throw new Error('Create new category failed');
+      return data ?? [];
+    } catch (err: unknown) {
+      throw toHttpError(err, 'Get category list failed');
     }
   }
 }

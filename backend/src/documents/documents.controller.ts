@@ -62,7 +62,7 @@ export class DocumentsController {
     @Query() { fileId, documentId }: ExtractDataQueryDto,
     @User('sub') userId: string,
   ) {
-    await this.documentsService.extractDataFromDocument(
+    return this.documentsService.extractDataFromDocument(
       userId,
       fileId,
       documentId,

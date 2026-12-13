@@ -26,6 +26,16 @@ class PdfUrlRequest(BaseModel):
     fileUrl: str
     bank: str
 
+# Probe'y Kubernetesa. Nie sprawdzają storage – awaria zależności nie powinna
+# wyłączać z ruchu wszystkich podów naraz.
+@app.get('/healthz')
+def healthz():
+    return {"status": "ok"}
+
+@app.get('/readyz')
+def readyz():
+    return {"status": "ready", "banks": list(BANK_PARSERS)}
+
 @app.post('/extract/')
 async def extract_data_from_pdf(req: PdfUrlRequest):
     file_url = req.fileUrl
