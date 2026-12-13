@@ -1,17 +1,14 @@
 import io
 import re
-import requests
 import pdfplumber
 import numpy as np
 import pandas as pd
 from fastapi.responses import JSONResponse
 import fitz 
 
-async def ING_extract(url):
-
-    r = requests.get(url)
-    r.raise_for_status()
-    pdf_bytes = io.BytesIO(r.content)
+async def ING_extract(pdf_content: bytes):
+    # Plik pobiera app.py (file_fetch.download_pdf) – parser nie robi już requestów sieciowych
+    pdf_bytes = io.BytesIO(pdf_content)
     # Wzorce do wykrywania kont bankowych
 
     # Wzorzec kwoty (PLN z minusem lub bez)

@@ -1,20 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import * as FileType from 'file-type';
 import mime from 'mime-types';
-import { exec } from 'child_process';
-import { createReadStream, createWriteStream } from 'fs';
+import { execFile } from 'child_process';
+import { tmpdir } from 'os';
 import TurndownService from 'turndown';
-import { basename, join, extname } from 'path';
+import { join } from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { promises as fs } from 'fs';
 import { promisify } from 'util';
-import { pipeline } from 'stream';
 import { supabase } from 'src/config/supabase';
 import { IDoc, TextService } from 'src/text/text.service';
 import * as mammoth from 'mammoth';
 
-const execAsync = promisify(exec);
-const pump = promisify(pipeline);
+// execFile zamiast exec: argumenty nie przechodzą przez shell (brak command injection)
+const execFileAsync = promisify(execFile);
 @Injectable()
 export class FilesService {
   constructor(private readonly textService: TextService) {}
@@ -215,45 +214,46 @@ export class FilesService {
    */
   private async checkExternalTool(toolName: string): Promise<void> {
     try {
-      await execAsync(`which ${toolName}`);
+      await execFileAsync('which', [toolName]);
     } catch {
       throw new Error(`${toolName} is not installed or not in PATH`);
     }
   }
 
-  private async safeFileFromStorage(
-    fileName: string,
-    userId: string,
-  ): Promise<string> {
-    const file = await this.getFileFromStorage(fileName);
-    const tempPath = `../temp/${userId}/${fileName}`;
-
-    const stream = file.stream();
-    const fileStream = createWriteStream(tempPath);
-
-    await pump(stream, fileStream);
-
-    return tempPath;
-  }
-
   // PDF Operations
   /**
    * Reads a PDF file and converts it to Markdown.
-   * @param filePath - The path to the PDF file.
+   * Plik trafia do własnego katalogu tymczasowego w os.tmpdir() (na K8s: emptyDir /tmp),
+   * a nazwy plików na dysku są stałe – nic z requestu nie trafia do ścieżki ani komendy.
+   * @param fileName - Storage path of the PDF file.
    * @returns The Markdown content as a string.
    */
-  private async readPdfFile(fileName: string, userId: string): Promise<string> {
+  private async readPdfFile(fileName: string): Promise<string> {
     await this.checkExternalTool('pdftohtml');
 
-    const tempFiles: string = await this.safeFileFromStorage(fileName, userId);
-    const tempHtmlPath = `${tempFiles}.html`;
+    const workDir = await fs.mkdtemp(join(tmpdir(), 'bill-pdf-'));
+    const pdfPath = join(workDir, 'input.pdf');
+    const htmlPath = join(workDir, 'output.html');
 
     try {
-      await execAsync(
-        `pdftohtml -s -i -noframes "${tempFiles}" "${tempHtmlPath}"`,
-      );
+      const file = await this.getFileFromStorage(fileName);
+      await fs.writeFile(pdfPath, Buffer.from(await file.arrayBuffer()));
 
-      let htmlContent = await fs.readFile(tempHtmlPath, 'utf-8');
+      await execFileAsync('pdftohtml', [
+        '-s',
+        '-i',
+        '-noframes',
+        pdfPath,
+        htmlPath,
+      ]);
+
+      // pdftohtml potrafi dopisać sufiks do nazwy wyjściowej – bierzemy pierwszy .html z katalogu
+      const htmlFile = (await fs.readdir(workDir)).find((name) =>
+        name.endsWith('.html'),
+      );
+      if (!htmlFile) throw new Error('pdftohtml did not produce HTML output');
+
+      let htmlContent = await fs.readFile(join(workDir, htmlFile), 'utf-8');
       htmlContent = htmlContent.replace(/<!--[\s\S]*?-->/g, '');
       htmlContent = htmlContent.replace(/<title>.*?<\/title>/i, '');
       const markdownContent = await this.turndownService.turndown(htmlContent);
@@ -263,10 +263,7 @@ export class FilesService {
       console.error(`Failed to read PDF file: ${error.message}`);
       throw error;
     } finally {
-      // Clean up temporary files
-      for (const tempFile of tempFiles) {
-        await fs.unlink(tempFile).catch(() => {});
-      }
+      await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
     }
   }
 
@@ -291,7 +288,7 @@ export class FilesService {
         const { markdown } = await this.processOfficeFile(fileName, mimeType);
         content = markdown;
       } else if (mimeType === this.MIME_TYPES.pdf) {
-        content = await this.readPdfFile(fileName, userId);
+        content = await this.readPdfFile(fileName);
       } else {
         throw new Error(`Unsupported document file MIME type: ${mimeType}`);
       }

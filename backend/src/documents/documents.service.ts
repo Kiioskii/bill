@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { supabase } from '../config/supabase';
 import { Document } from './documents.entity';
 import { v4 as uuidv4 } from 'uuid';
 import axios from 'axios';
+import { EditableDocumentColumn } from './dto/edit-document-dto';
 
 interface reportData {
   data: object;
@@ -90,6 +91,17 @@ export class DocumentsService {
     fileId: string,
     documentId: string,
   ) {
+    // Dokument musi należeć do użytkownika i wskazywać na ten plik,
+    // inaczej można by dopisać report_data do cudzego dokumentu
+    const { data: document } = await supabase
+      .from('documents')
+      .select('id')
+      .eq('id', documentId)
+      .eq('user_id', userId)
+      .eq('file_id', fileId)
+      .maybeSingle();
+    if (!document) throw new NotFoundException('Document not found');
+
     try {
       const { data, error } = await supabase.storage
         .from('documents')
@@ -140,6 +152,7 @@ export class DocumentsService {
    * @throws Throws an error if the Supabase query fails.
    */
   async getDocumentListByCategory(
+    userId: string,
     categoryId: string,
     cursor: number,
     limit: number,
@@ -152,6 +165,7 @@ export class DocumentsService {
         .from('documents')
         .select('*')
         .eq('category_id', categoryId)
+        .eq('user_id', userId)
         .range(from, to);
 
       if (error) throw error;
@@ -177,24 +191,37 @@ export class DocumentsService {
   async editDocument(dto: {
     userId: string;
     documentId: string;
-    column: string;
+    column: EditableDocumentColumn;
     value: string;
   }) {
     const { userId, documentId, column, value } = dto;
-    try {
-      const { data, error } = await supabase
-        .from('documents')
-        .update({ [column]: value })
+
+    // Przeniesienie do kategorii: tylko do własnej
+    if (column === 'category_id') {
+      const { data: category } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('id', value)
         .eq('user_id', userId)
-        .eq('id', documentId);
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      return data;
-    } catch (err: any) {
-      throw new Error(err);
+        .maybeSingle();
+      if (!category) throw new NotFoundException('Category not found');
     }
+
+    const { data, error } = await supabase
+      .from('documents')
+      .update({ [column]: value })
+      .eq('user_id', userId)
+      .eq('id', documentId)
+      .select();
+
+    if (error) {
+      this.logger.error('Supabase document update failed', error);
+      throw new Error('Document update failed');
+    }
+    if (!data || data.length === 0) {
+      throw new NotFoundException('Document not found');
+    }
+
+    return data[0];
   }
 }

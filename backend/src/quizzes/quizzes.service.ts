@@ -1,12 +1,11 @@
 import { AgentService } from './../agent/agent.service';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { supabase } from 'src/config/supabase';
 import { CreateQuizDto } from './dto/create-quiz-dto';
 import { FilesService } from 'src/files/files.service';
 import { ListQuizDto } from './dto/list-quiz-dto';
-import { Quiz } from './dto/quiz-dto';
-import { PostgrestError } from '@supabase/supabase-js';
 import { ListQuizResponse } from './dto/list-quiz-response';
+import { QuizAnswerDto } from './dto/quiz-requests.dto';
 
 @Injectable()
 export class QuizzesService {
@@ -15,7 +14,23 @@ export class QuizzesService {
     private readonly fileService: FilesService,
   ) {}
 
-  async createQuiz(dto: CreateQuizDto) {
+  /**
+   * Backend używa klucza service-role (omija RLS), więc każdą operację
+   * na quizie po quizId trzeba poprzedzić sprawdzeniem właściciela.
+   * Wołane przed blokami try/catch, żeby 404 nie zamieniało się w 500.
+   */
+  private async assertQuizOwner(userId: string, quizId: string) {
+    const { data, error } = await supabase
+      .from('quizzes')
+      .select('id')
+      .eq('id', quizId)
+      .eq('owner_id', userId)
+      .maybeSingle();
+
+    if (error || !data) throw new NotFoundException('Quiz not found');
+  }
+
+  async createQuiz(dto: CreateQuizDto & { userId: string }) {
     try {
       const {
         userId,
@@ -159,6 +174,7 @@ export class QuizzesService {
     quizId: string;
     isFavorite: boolean;
   }) {
+    await this.assertQuizOwner(dto.userId, dto.quizId);
     try {
       const { userId, quizId, isFavorite } = dto;
 
@@ -179,7 +195,8 @@ export class QuizzesService {
   }
 
   async getQuizData(dto: { userId: string; quizId: string }) {
-    const { quizId } = dto;
+    const { userId, quizId } = dto;
+    await this.assertQuizOwner(userId, quizId);
 
     try {
       const { data, error } = await supabase
@@ -187,11 +204,13 @@ export class QuizzesService {
         .select(
           'title, data,icon, color, questions_count, quiz_progress( answered_count ), favorite_questions( question )',
         )
-        .eq('id', quizId);
+        .eq('id', quizId)
+        .eq('owner_id', userId);
 
       if (error) {
         throw new Error(error?.message || 'Get quiz data failed');
       }
+      if (!data?.length) throw new NotFoundException('Quiz not found');
 
       const favoriteArr = data[0].favorite_questions.map(
         (item) => item.question,
@@ -226,6 +245,7 @@ export class QuizzesService {
     progress: number;
   }) {
     const { userId, quizId, progress } = data;
+    await this.assertQuizOwner(userId, quizId);
     try {
       const { error } = await supabase
         .from('quiz_progress')
@@ -249,6 +269,7 @@ export class QuizzesService {
     question: number;
   }) {
     const { userId, quizId, question } = data;
+    await this.assertQuizOwner(userId, quizId);
     const insertData = {
       user_id: userId,
       quiz_id: quizId,
@@ -275,6 +296,7 @@ export class QuizzesService {
     question: number;
   }) {
     const { userId, quizId, question } = data;
+    await this.assertQuizOwner(userId, quizId);
 
     try {
       const { error } = await supabase
@@ -294,8 +316,13 @@ export class QuizzesService {
     }
   }
 
-  async saveResult(data: { quizId: string; userId: string; answers: any[] }) {
+  async saveResult(data: {
+    quizId: string;
+    userId: string;
+    answers: QuizAnswerDto[];
+  }) {
     const { quizId, userId, answers } = data;
+    await this.assertQuizOwner(userId, quizId);
 
     try {
       const insertData = {
@@ -319,8 +346,9 @@ export class QuizzesService {
     }
   }
 
-  async updateQuiz(data: { quizId: string; userId: string; quiz: any[] }) {
+  async updateQuiz(data: { quizId: string; userId: string; quiz: unknown[] }) {
     const { quizId, userId, quiz } = data;
+    await this.assertQuizOwner(userId, quizId);
 
     try {
       const { error } = await supabase

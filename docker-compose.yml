@@ -38,6 +38,10 @@ services:
     build: ./services/pdf
     container_name: pdf-service
     restart: unless-stopped
+    environment:
+      # Host(y) Supabase Storage, z których wolno pobierać PDF-y, np. xyz.supabase.co.
+      # Puste = dowolny host https, ale tylko na publicznych adresach IP (ochrona przed SSRF).
+      - ALLOWED_FILE_HOSTS=${ALLOWED_FILE_HOSTS:-}
     ports:
       - "8000:8000"
     networks:
