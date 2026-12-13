@@ -1,90 +1,120 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { supabase } from 'src/config/supabase';
+import { createQueryMock, queueQueries } from '../../test/supabase-query.mock';
 import { DocumentsService } from './documents.service';
-import { Logger } from '@nestjs/common';
-import { v4 as uuidv4 } from 'uuid';
-import { error } from 'console';
-import { describe, jest } from '@jest/globals';
-import { supabase } from '../config/supabase';
 
-jest.mock('uuid', () => ({ v4: jest.fn(() => 'mocked-uuid') }));
+jest.mock('src/config/supabase', () => ({
+  supabase: { from: jest.fn(), storage: { from: jest.fn() } },
+}));
+jest.mock('uuid', () => ({ v4: () => 'mocked-uuid' }));
 
-const supabaseMock = {
-  storage: {
-    from: jest.fn().mockReturnThis(),
-    upload: jest.fn(),
-    createSignedUrl: jest.fn(),
-  },
-  from: jest.fn().mockReturnThis(),
-  insert: jest.fn(),
-  select: jest.fn().mockReturnThis(),
-  single: jest.fn().mockReturnThis(),
-  range: jest.fn(),
-};
+const fromMock = supabase.from as unknown as jest.Mock;
+const storageFromMock = supabase.storage.from as unknown as jest.Mock;
 
 describe('DocumentsService', () => {
   let service: DocumentsService;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [DocumentsService, Logger],
-    }).compile();
-
-    service = module.get<DocumentsService>(DocumentsService);
     jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [DocumentsService],
+    }).compile();
+    service = module.get(DocumentsService);
   });
 
-  describe('Upload file', () => {
-    const fileMock: Express.Multer.File = {
-      fieldname: 'file',
+  describe('uploadFile', () => {
+    const file = {
       originalname: 'test.pdf',
-      encoding: '7bit',
       mimetype: 'application/pdf',
-      buffer: Buffer.from('fake file content'),
-      size: 1234,
-      destination: '',
-      filename: '',
-      path: '',
-      stream: null,
-    };
+      buffer: Buffer.from('pdf'),
+    } as Express.Multer.File;
 
-    const userId = 'user-123';
+    it('zapisuje plik pod userId/uuid i dodaje wiersz dokumentu', async () => {
+      const upload = jest.fn().mockResolvedValue({ error: null });
+      storageFromMock.mockReturnValue({ upload });
+      const insert = createQueryMock({ data: { id: 'd1' }, error: null });
+      queueQueries(fromMock, [['documents', insert]]);
 
-    it('should return doc after upload', async () => {
-      supabaseMock.storage.upload.mockResolvedValue({ error: null });
-
-      supabaseMock.insert.mockReturnThis();
-      supabaseMock.select.mockReturnThis();
-      supabaseMock.single.mockResolvedValue({
-        data: {
-          id: 1,
-          filename: 'test.pdf',
-          file_id: 'uuid123',
-          user_id: 'user123',
-          created_at: new Date(),
-        },
-        error: null,
+      const result = await service.uploadFile({
+        name: 'Doc',
+        categoryId: 'cat1',
+        file,
+        userId: 'user-a',
       });
 
-      // Act
-      const result = await service.uploadFile(fileMock, userId);
-
-      // Assert
-      expect(result).toHaveProperty('filename', 'test.pdf');
-      expect(result).toHaveProperty('file_id');
-      expect(supabase.storage.uplad).toHaveBeenCalled();
-      expect(supabase.insert).toHaveBeenCalled();
+      expect(result).toEqual({ id: 'd1' });
+      expect(upload).toHaveBeenCalledWith('user-a/mocked-uuid', file.buffer, {
+        contentType: 'application/pdf',
+      });
+      expect(insert.insert).toHaveBeenCalledWith([
+        expect.objectContaining({ user_id: 'user-a', file_id: 'mocked-uuid' }),
+      ]);
     });
 
-    it('should throw error, when accrue issue', async () => {
-      supabaseMock.storage.upload.mockResolvedValue({
-        error: new Error('upload failed'),
+    it('nie zapisuje wiersza, gdy upload do storage się nie powiódł', async () => {
+      storageFromMock.mockReturnValue({
+        upload: jest.fn().mockResolvedValue({ error: new Error('fail') }),
       });
 
-      await expect(service.uploadFile(fileMock, 'user123')).rejects.toThrow(
-        'Saving report to DB failed' || 'File upload error',
-      );
+      await expect(
+        service.uploadFile({
+          name: 'Doc',
+          categoryId: 'cat1',
+          file,
+          userId: 'user-a',
+        }),
+      ).rejects.toThrow('File upload error');
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+  });
 
-      expect(supabase.insert).not.toHaveBeenCalled();
+  it('getDocumentListByCategory filtruje po użytkowniku (Bill fix pkt 9)', async () => {
+    const list = createQueryMock({ data: [], error: null });
+    queueQueries(fromMock, [['documents', list]]);
+
+    await expect(
+      service.getDocumentListByCategory('user-b', 'cat1', 0, 10),
+    ).resolves.toEqual([]);
+    expect(list.eqFilters()).toEqual([
+      ['category_id', 'cat1'],
+      ['user_id', 'user-b'],
+    ]);
+  });
+
+  describe('editDocument (Bill fix pkt 10)', () => {
+    it('nie pozwala przenieść dokumentu do cudzej kategorii', async () => {
+      queueQueries(fromMock, [
+        ['categories', createQueryMock({ data: null, error: null })],
+      ]);
+
+      await expect(
+        service.editDocument({
+          userId: 'user-a',
+          documentId: 'd1',
+          column: 'category_id',
+          value: 'cat-b',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(fromMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('404, gdy dokument nie należy do użytkownika', async () => {
+      const update = createQueryMock({ data: [], error: null });
+      queueQueries(fromMock, [['documents', update]]);
+
+      await expect(
+        service.editDocument({
+          userId: 'user-b',
+          documentId: 'd1',
+          column: 'name',
+          value: 'hack',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(update.eqFilters()).toEqual([
+        ['user_id', 'user-b'],
+        ['id', 'd1'],
+      ]);
     });
   });
 });

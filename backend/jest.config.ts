@@ -1,16 +1,23 @@
-import { Config } from '@jest/types';
+import type { Config } from '@jest/types';
 
 const config: Config.InitialOptions = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
-  testRegex: '.*\\.spec\\.ts$', // Szuka plików testów *.spec.ts
+  // Importy w kodzie używają aliasu `src/...` (baseUrl w tsconfig) – jest musi go znać
+  modulePaths: ['<rootDir>'],
+  testRegex: '.*\\.spec\\.ts$',
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest', // Obsługa TypeScript w Jest
+    '^.+\\.(t|j)s$': 'ts-jest',
   },
-  collectCoverageFrom: ['**/*.(t|j)s'],
+  moduleNameMapper: {
+    // file-type v21 jest wyłącznie ESM; w testach jednostkowych wystarcza zaślepka
+    '^file-type$': '<rootDir>/test/mocks/file-type.ts',
+  },
+  collectCoverageFrom: ['src/**/*.(t|j)s'],
   coverageDirectory: './coverage',
-  testEnvironment: 'node', // Dla NestJS najlepiej node
-  setupFiles: ['<rootDir>/jest.setup.ts'], // <--- dodamy obsługę .env
+  testEnvironment: 'node',
+  setupFiles: ['<rootDir>/jest.setup.ts'],
 };
 
 export default config;

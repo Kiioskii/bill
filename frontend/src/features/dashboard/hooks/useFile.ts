@@ -11,8 +11,7 @@ export const useFile = () => {
     mutationFn: async (file: File) => {
       return await fileSaveRequest(file);
     },
-    onSuccess: (data) => {
-      console.log("data", data);
+    onSuccess: () => {
       showToast("Successfully saved file", "success");
       dispatch(closeSheet());
     },

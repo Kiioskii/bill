@@ -21,7 +21,6 @@ const authSlice = createSlice({
       state,
       action: PayloadAction<{ session: Session | null }>
     ) => {
-      console.log("LOGIN action:", action);
 
       state.user = action.payload.session?.user ?? null;
       state.session = action.payload.session;

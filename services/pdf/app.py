@@ -1,20 +1,21 @@
+import os
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import pandas as pd
-from fastapi.middleware.cors import CORSMiddleware
 from banks.ING_extract import ING_extract, NoTransactionsFound
 from file_fetch import FileFetchError, download_pdf
 
-app = FastAPI(title="PDF Data Extractor", version="1.0.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # lub ["*"] na testy
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+# Usługa wewnętrzna: woła ją tylko backend (bez przeglądarki), więc bez CORS.
+# Dokumentacja OpenAPI tylko po jawnym włączeniu (ENABLE_DOCS=1), domyślnie wyłączona.
+_docs = os.getenv("ENABLE_DOCS") == "1"
+app = FastAPI(
+    title="PDF Data Extractor",
+    version="1.0.0",
+    docs_url="/docs" if _docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _docs else None,
 )
 
 # Parsery wyciągów; nowy bank = nowy wpis

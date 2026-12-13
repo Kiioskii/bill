@@ -73,7 +73,6 @@ export const addDocumentRequest = async (
 export const editDocumentRequest = async (
   data: EditDocumentData
 ): Promise<string> => {
-  console.log("EDIT DATA", data);
 
   const { column, value, documentId } = data;
 

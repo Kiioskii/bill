@@ -23,6 +23,7 @@ import {
   ListByCategoryQueryDto,
 } from './dto/document-query.dto';
 import { User } from 'src/auth/auth.decorator';
+import { documentUploadOptions } from './upload.config';
 
 @UseGuards(SupabaseJwtGuard)
 @Controller('documents')
@@ -30,7 +31,7 @@ export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', documentUploadOptions))
   async uploadReport(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() body: CreateDocumentDto,

@@ -1,18 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ReportsController } from './documents.controller';
+import { DocumentsController } from './documents.controller';
+import { DocumentsService } from './documents.service';
 
-describe('ReportsController', () => {
-  let controller: ReportsController;
-
-  beforeEach(async () => {
+describe('DocumentsController', () => {
+  it('tworzy się z zamockowanym serwisem', async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ReportsController],
+      controllers: [DocumentsController],
+      providers: [{ provide: DocumentsService, useValue: {} }],
     }).compile();
 
-    controller = module.get<ReportsController>(ReportsController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+    expect(module.get(DocumentsController)).toBeDefined();
   });
 });

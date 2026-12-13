@@ -1,18 +1,27 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { supabase } from 'src/config/supabase';
+import { TextService } from 'src/text/text.service';
 import { FilesService } from './files.service';
 
+jest.mock('src/config/supabase', () => ({
+  supabase: { from: jest.fn(), storage: { from: jest.fn() } },
+}));
+
 describe('FilesService', () => {
-  let service: FilesService;
+  const service = new FilesService({} as TextService);
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [FilesService],
-    }).compile();
+  it('getFileFromStorage zwraca 404, gdy pliku nie ma w storage (Bill fix pkt 22)', async () => {
+    (supabase.storage.from as unknown as jest.Mock).mockReturnValue({
+      download: jest.fn().mockResolvedValue({ data: null, error: new Error('x') }),
+    });
 
-    service = module.get<FilesService>(FilesService);
+    await expect(
+      service.getFileFromStorage('user-a/missing'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('rozpoznaje kategorie plików po MIME', () => {
+    expect(service.getFileCategoryFromMimeType('application/pdf')).toBe('document');
+    expect(service.getFileCategoryFromMimeType('text/csv')).toBe('text');
   });
 });

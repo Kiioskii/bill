@@ -6,7 +6,6 @@ export const fileSaveRequest = async (file: File) => {
 
   const response = await api.post("/documents/upload", formData);
 
-  console.log("response", response);
 
   return response;
 };

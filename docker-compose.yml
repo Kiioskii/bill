@@ -6,7 +6,8 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - pdf-service
+      pdf-service:
+        condition: service_healthy
     networks:
       - app_network
     # SUPABASE_*, OPENAI_API_KEY itd. (plik nie trafia do obrazu ani do repo)
@@ -14,25 +15,35 @@ services:
       - ./backend/.env
     environment:
       - PDF_SERVICE_URL=http://pdf-service:8000
+      - CORS_ORIGINS=http://localhost:5173
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
   frontend:
-    build: ./frontend
+    # Statyczny build (nginx) – jak docelowo na S3/CloudFront. Do pracy nad UI: `npm run dev` w frontend/.
+    build:
+      context: ./frontend
+      args:
+        # Adres API widziany z przeglądarki, nie z sieci Dockera
+        VITE_API_URL: http://localhost:3000/
     container_name: frontend
     restart: unless-stopped
-    # Vite 7 zamyka serwer dev, gdy stdin się kończy
-    stdin_open: true
     ports:
-      - "5173:5173"
+      - "5173:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - app_network
-    # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
-    env_file:
-      - ./frontend/.env
-    environment:
-      # Adres widziany z przeglądarki, nie z sieci Dockera
-      - VITE_API_URL=http://localhost:3000/
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   pdf-service:
     build: ./services/pdf
@@ -43,9 +54,16 @@ services:
       # Puste = dowolny host https, ale tylko na publicznych adresach IP (ochrona przed SSRF).
       - ALLOWED_FILE_HOSTS=${ALLOWED_FILE_HOSTS:-}
     ports:
-      - "8000:8000"
+      # Usługa wewnętrzna: na hoście tylko localhost (debug), backend łączy się przez sieć Dockera
+      - "127.0.0.1:8000:8000"
     networks:
       - app_network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
 networks:
   app_network:

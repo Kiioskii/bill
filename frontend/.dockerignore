@@ -1,5 +1,6 @@
 node_modules
 dist
-.env
-.env.*
 *.log
+# .env jest potrzebny przy buildzie (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY – wartości publiczne);
+# trafia tylko do etapu build, finalny obraz zawiera wyłącznie dist/.
+.env.*

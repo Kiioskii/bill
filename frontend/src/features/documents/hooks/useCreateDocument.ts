@@ -10,7 +10,6 @@ export const useCreateDocument = () => {
     mutationKey: ["create_document"],
     mutationFn: (data: CreateDocumentPayload) => addDocumentRequest(data),
     onSuccess: (_, variables) => {
-      console.log("variables", variables);
       showToast("Added file successfully", "success");
       queryClient.invalidateQueries({
         queryKey: ["category_document", variables.categoryId],
