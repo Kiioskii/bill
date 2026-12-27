@@ -15,7 +15,7 @@ export const useFile = () => {
       showToast("Successfully saved file", "success");
       dispatch(closeSheet());
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       showToast(error?.message || "File error", "error");
     },
   });

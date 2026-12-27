@@ -78,12 +78,40 @@ describe('QuizzesService', () => {
   });
 
   it.each([
-    ['makeProgress', (s: QuizzesService) => s.makeProgress({ userId: 'user-b', quizId: 'q1', progress: 1 })],
-    ['setFavoriteQuestion', (s: QuizzesService) => s.setFavoriteQuestion({ userId: 'user-b', quizId: 'q1', question: 0 })],
-    ['unsetFavoriteQuestion', (s: QuizzesService) => s.unsetFavoriteQuestion({ userId: 'user-b', quizId: 'q1', question: 0 })],
-    ['saveResult', (s: QuizzesService) => s.saveResult({ userId: 'user-b', quizId: 'q1', answers: [] })],
-    ['toggleFavorite', (s: QuizzesService) => s.toggleFavorite({ userId: 'user-b', quizId: 'q1', isFavorite: true })],
-    ['updateQuiz', (s: QuizzesService) => s.updateQuiz({ userId: 'user-b', quizId: 'q1', questions: [] })],
+    [
+      'makeProgress',
+      (s: QuizzesService) =>
+        s.makeProgress({ userId: 'user-b', quizId: 'q1', progress: 1 }),
+    ],
+    [
+      'setFavoriteQuestion',
+      (s: QuizzesService) =>
+        s.setFavoriteQuestion({ userId: 'user-b', quizId: 'q1', question: 0 }),
+    ],
+    [
+      'unsetFavoriteQuestion',
+      (s: QuizzesService) =>
+        s.unsetFavoriteQuestion({
+          userId: 'user-b',
+          quizId: 'q1',
+          question: 0,
+        }),
+    ],
+    [
+      'saveResult',
+      (s: QuizzesService) =>
+        s.saveResult({ userId: 'user-b', quizId: 'q1', answers: [] }),
+    ],
+    [
+      'toggleFavorite',
+      (s: QuizzesService) =>
+        s.toggleFavorite({ userId: 'user-b', quizId: 'q1', isFavorite: true }),
+    ],
+    [
+      'updateQuiz',
+      (s: QuizzesService) =>
+        s.updateQuiz({ userId: 'user-b', quizId: 'q1', questions: [] }),
+    ],
   ])('%s: 404 i brak zapisu dla cudzego quizu', async (_name, call) => {
     queueQueries(fromMock, [['quizzes', notOwned()]]);
 

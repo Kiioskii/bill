@@ -17,7 +17,14 @@ export function createQueryMock(result: Result = { data: null, error: null }) {
         .filter(([m]) => m === 'eq')
         .map(([, args]) => [args[0], args[1]] as [unknown, unknown]),
   };
-  for (const method of ['select', 'insert', 'update', 'delete', 'eq', 'range']) {
+  for (const method of [
+    'select',
+    'insert',
+    'update',
+    'delete',
+    'eq',
+    'range',
+  ]) {
     builder[method] = jest.fn((...args: unknown[]) => {
       calls.push([method, args]);
       return builder;

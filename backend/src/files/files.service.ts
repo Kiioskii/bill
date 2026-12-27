@@ -16,6 +16,9 @@ import { supabase } from 'src/config/supabase';
 import { IDoc, TextService } from 'src/text/text.service';
 import * as mammoth from 'mammoth';
 
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 // execFile zamiast exec: argumenty nie przechodzą przez shell (brak command injection)
 const execFileAsync = promisify(execFile);
 @Injectable()
@@ -23,7 +26,7 @@ export class FilesService {
   constructor(private readonly textService: TextService) {}
   private turndownService = new TurndownService();
 
-  private readonly MIME_TYPES: any = {
+  private readonly MIME_TYPES: Record<string, string> = {
     doc: 'application/msword',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     xls: 'application/vnd.ms-excel',
@@ -119,8 +122,8 @@ export class FilesService {
       const fileBuffer = Buffer.from(arrayBuffer);
 
       return this.getMimeTypeFromBuffer(fileBuffer, fileName);
-    } catch (error: any) {
-      console.error(`Failed to get MIME type: ${error.message}`);
+    } catch (error: unknown) {
+      console.error(`Failed to get MIME type: ${errorMessage(error)}`);
       throw error;
     }
   }
@@ -167,10 +170,12 @@ export class FilesService {
     try {
       const dataFile = await this.getFileFromStorage(filePath);
       const buffer = Buffer.from(await dataFile.arrayBuffer());
-      const { value: html } = await (mammoth as any).convertToHtml({ buffer });
+      const { value: html } = await mammoth.convertToHtml({ buffer });
       return this.turndownService.turndown(html);
-    } catch (error: any) {
-      console.error(`Failed to convert HTML to Markdown: ${error.message}`);
+    } catch (error: unknown) {
+      console.error(
+        `Failed to convert HTML to Markdown: ${errorMessage(error)}`,
+      );
       throw error;
     }
   }
@@ -200,8 +205,8 @@ export class FilesService {
       }
 
       return { markdown };
-    } catch (error: any) {
-      console.error(`Failed to process Office file: ${error.message}`);
+    } catch (error: unknown) {
+      console.error(`Failed to process Office file: ${errorMessage(error)}`);
       throw error;
     } finally {
       // Clean up temporary files, but not the PDF
@@ -260,11 +265,11 @@ export class FilesService {
       let htmlContent = await fs.readFile(join(workDir, htmlFile), 'utf-8');
       htmlContent = htmlContent.replace(/<!--[\s\S]*?-->/g, '');
       htmlContent = htmlContent.replace(/<title>.*?<\/title>/i, '');
-      const markdownContent = await this.turndownService.turndown(htmlContent);
+      const markdownContent = this.turndownService.turndown(htmlContent);
 
       return markdownContent;
-    } catch (error: any) {
-      console.error(`Failed to read PDF file: ${error.message}`);
+    } catch (error: unknown) {
+      console.error(`Failed to read PDF file: ${errorMessage(error)}`);
       throw error;
     } finally {
       await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
@@ -314,8 +319,8 @@ export class FilesService {
       );
 
       return doc;
-    } catch (error: any) {
-      console.error(`Failed to read document file: ${error.message}`);
+    } catch (error: unknown) {
+      console.error(`Failed to read document file: ${errorMessage(error)}`);
       throw error;
     }
   }
@@ -390,7 +395,9 @@ export class FilesService {
         break;
       }
       default:
-        throw new UnsupportedMediaTypeException(`Unsupported file type: ${type}`);
+        throw new UnsupportedMediaTypeException(
+          `Unsupported file type: ${type}`,
+        );
     }
 
     return { docs };

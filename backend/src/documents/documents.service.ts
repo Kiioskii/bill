@@ -11,12 +11,7 @@ import { Document } from './documents.entity';
 import { v4 as uuidv4 } from 'uuid';
 import axios from 'axios';
 import { EditableDocumentColumn } from './dto/edit-document-dto';
-
-interface reportData {
-  data: object;
-  from: string;
-  to: string;
-}
+import type { DocumentRow, ExtractedReport } from 'src/config/db.types';
 
 @Injectable()
 export class DocumentsService {
@@ -35,7 +30,7 @@ export class DocumentsService {
     categoryId: string;
     file: Express.Multer.File;
     userId: string;
-  }) {
+  }): Promise<DocumentRow> {
     const uniqueId = uuidv4();
     const { name, categoryId, file, userId } = params;
 
@@ -65,7 +60,7 @@ export class DocumentsService {
         },
       ])
       .select()
-      .single();
+      .single<DocumentRow>();
 
     if (insertError) {
       this.logger.error('Supabase DB insert failed', insertError);
@@ -122,9 +117,9 @@ export class DocumentsService {
     }
 
     const PDF_SERVICE_URL = process.env.PDF_SERVICE_URL!;
-    let reportData: { from: string; to: string; data: unknown };
+    let reportData: ExtractedReport;
     try {
-      const response = await axios.post(
+      const response = await axios.post<ExtractedReport>(
         `${PDF_SERVICE_URL}/extract/`,
         { fileUrl: data.signedUrl, bank: 'ING' },
         { headers: { accept: 'application/json' }, timeout: 60_000 },
@@ -133,7 +128,11 @@ export class DocumentsService {
     } catch (err) {
       // 400/422 z pdf-service (np. nieobsługiwany bank, brak transakcji) przekazujemy klientowi,
       // reszta (timeout, 5xx, brak połączenia) to 502 – wcześniej wszystko kończyło się cichym 200
-      if (axios.isAxiosError(err) && err.response && err.response.status < 500) {
+      if (
+        axios.isAxiosError(err) &&
+        err.response &&
+        err.response.status < 500
+      ) {
         const detail = (err.response.data as { detail?: unknown })?.detail;
         throw new HttpException(
           typeof detail === 'string' ? detail : 'Could not extract data',
@@ -196,7 +195,7 @@ export class DocumentsService {
 
       if (error) throw error;
 
-      const documents: Document[] = (data ?? []).map((d) => {
+      const documents: Document[] = ((data ?? []) as DocumentRow[]).map((d) => {
         const doc = new Document();
         doc.id = d.id;
         doc.userId = d.user_id;
@@ -208,8 +207,8 @@ export class DocumentsService {
       });
 
       return documents;
-    } catch (err: any) {
-      console.error('Error fetching documents:', err.message);
+    } catch (err: unknown) {
+      this.logger.error('Supabase document list failed', err);
       throw err;
     }
   }
@@ -219,7 +218,7 @@ export class DocumentsService {
     documentId: string;
     column: EditableDocumentColumn;
     value: string;
-  }) {
+  }): Promise<DocumentRow> {
     const { userId, documentId, column, value } = dto;
 
     // Przeniesienie do kategorii: tylko do własnej
@@ -242,7 +241,7 @@ export class DocumentsService {
       throw new NotFoundException('Document not found');
     }
 
-    return data[0];
+    return (data as DocumentRow[])[0];
   }
 
   /** Kategoria musi istnieć i należeć do użytkownika; cudza lub brakująca -> 404 (nie zdradzamy, że istnieje). */

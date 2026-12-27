@@ -10,8 +10,22 @@ import {
   MaxLength,
 } from 'class-validator';
 
-export const QUESTIONS_COUNT = ['Auto', '10', '20', '30', '50', '70', '100'] as const;
-export const DIFFICULTIES = ['beginner', 'easy', 'medium', 'hard', 'expert'] as const;
+export const QUESTIONS_COUNT = [
+  'Auto',
+  '10',
+  '20',
+  '30',
+  '50',
+  '70',
+  '100',
+] as const;
+export const DIFFICULTIES = [
+  'beginner',
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+] as const;
 
 type QuestionsCount = (typeof QUESTIONS_COUNT)[number];
 type Difficulty = (typeof DIFFICULTIES)[number];

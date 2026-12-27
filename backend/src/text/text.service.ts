@@ -158,7 +158,7 @@ export class TextService {
   private extractHeaders(text: string): Headers {
     const headers: Headers = {};
     const headerRegex = /(^|\n)(#{1,6})\s+(.*)/g;
-    let match;
+    let match: RegExpExecArray | null;
 
     while ((match = headerRegex.exec(text)) !== null) {
       const level = match[2].length;
@@ -198,17 +198,23 @@ export class TextService {
     let imageIndex = 0;
 
     const content = text
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, altText, url) => {
-        images.push(url);
-        return `![${altText}]({{$img${imageIndex++}}})`;
-      })
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, linkText, url) => {
-        if (!url.startsWith('{{$img')) {
-          urls.push(url);
-          return `[${linkText}]({{$url${urlIndex++}}})`;
-        }
-        return _match; // Keep image placeholders unchanged
-      });
+      .replace(
+        /!\[([^\]]*)\]\(([^)]+)\)/g,
+        (_match: string, altText: string, url: string) => {
+          images.push(url);
+          return `![${altText}]({{$img${imageIndex++}}})`;
+        },
+      )
+      .replace(
+        /\[([^\]]+)\]\(([^)]+)\)/g,
+        (_match: string, linkText: string, url: string) => {
+          if (!url.startsWith('{{$img')) {
+            urls.push(url);
+            return `[${linkText}]({{$url${urlIndex++}}})`;
+          }
+          return _match; // Keep image placeholders unchanged
+        },
+      );
 
     return { content, urls, images };
   }

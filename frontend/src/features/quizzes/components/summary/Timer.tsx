@@ -10,6 +10,13 @@ interface TimerProps {
 const Timer = ({ end, handleFinish }: TimerProps) => {
   const [timeLeft, setTimeLeft] = useState(15 * 60);
   const timerRef = useRef<number | null>(null);
+  // Najświeższe wartości dla efektu reagującego tylko na `end` (bez restartu przy każdym ticku)
+  const timeLeftRef = useRef(timeLeft);
+  const handleFinishRef = useRef(handleFinish);
+  useEffect(() => {
+    timeLeftRef.current = timeLeft;
+    handleFinishRef.current = handleFinish;
+  });
   const isDanger = timeLeft < 60;
 
   useEffect(() => {
@@ -31,8 +38,7 @@ const Timer = ({ end, handleFinish }: TimerProps) => {
 
   useEffect(() => {
     if (end && timerRef.current) {
-      const time = timeLeft;
-      handleFinish(time);
+      handleFinishRef.current(timeLeftRef.current);
       clearInterval(timerRef.current);
     }
   }, [end]);

@@ -1,13 +1,5 @@
 import { SupabaseJwtGuard } from 'src/auth/supabase-jwt.guard';
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { User } from 'src/auth/auth.decorator';

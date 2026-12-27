@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { supabase } from 'src/config/supabase';
 import { toHttpError } from 'src/common/http-errors';
+import type { CategoryRow } from 'src/config/db.types';
 
 @Injectable()
 export class CategoriesService {
@@ -9,7 +10,7 @@ export class CategoriesService {
     name: string;
     icon: string;
     color: string;
-  }) {
+  }): Promise<CategoryRow> {
     try {
       const { data, error } = await supabase
         .from('categories')
@@ -22,7 +23,7 @@ export class CategoriesService {
           },
         ])
         .select()
-        .single();
+        .single<CategoryRow>();
 
       // Wcześniej błąd Supabase był ignorowany i API zwracało 201 z category: null
       if (error || !data) throw error ?? new Error('No category returned');
@@ -33,7 +34,7 @@ export class CategoriesService {
     }
   }
 
-  async getCategoryList(userId: string) {
+  async getCategoryList(userId: string): Promise<CategoryRow[]> {
     try {
       const { data, error } = await supabase
         .from('categories')
@@ -42,7 +43,7 @@ export class CategoriesService {
 
       if (error) throw error;
 
-      return data ?? [];
+      return (data ?? []) as CategoryRow[];
     } catch (err: unknown) {
       throw toHttpError(err, 'Get category list failed');
     }

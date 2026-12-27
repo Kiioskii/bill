@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { App } from 'supertest/types';
 import * as jwt from 'jsonwebtoken';
 import { AppModule } from 'src/app.module';
 import { configureApp } from 'src/app.setup';
@@ -8,7 +9,7 @@ import { configureApp } from 'src/app.setup';
 // Pełna aplikacja (guardy, ValidationPipe, filtr wyjątków) bez wywołań Supabase:
 // sprawdzamy tylko ścieżki, które kończą się przed warstwą danych.
 describe('App (e2e)', () => {
-  let app: INestApplication;
+  let app: INestApplication<App>;
   const token = jwt.sign({ sub: 'user-a' }, process.env.SUPABASE_JWT_KEY!);
   const auth = { Authorization: `Bearer ${token}` };
 
@@ -25,7 +26,9 @@ describe('App (e2e)', () => {
   afterAll(() => app.close());
 
   it('GET /healthz i /readyz bez tokena -> 200', async () => {
-    await request(app.getHttpServer()).get('/healthz').expect(200, { status: 'ok' });
+    await request(app.getHttpServer())
+      .get('/healthz')
+      .expect(200, { status: 'ok' });
     await request(app.getHttpServer()).get('/readyz').expect(200);
   });
 
@@ -41,7 +44,9 @@ describe('App (e2e)', () => {
       .set(auth)
       .send({ name: 'a', icon: 'FaBook', color: 'blue', user_id: 'user-b' })
       .expect(400);
-    expect(res.body.message).toContain('property user_id should not exist');
+    expect((res.body as { message: string[] }).message).toContain(
+      'property user_id should not exist',
+    );
   });
 
   it('PATCH /documents/edit kolumny user_id -> 400 (Bill fix pkt 10)', async () => {

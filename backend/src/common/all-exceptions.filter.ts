@@ -33,8 +33,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const statusName = HttpStatus[status]
         ? HttpStatus[status]
             .toLowerCase()
-            .replace(/(^|_)(\w)/g, (_, sep: string, c: string) =>
-              (sep ? ' ' : '') + c.toUpperCase(),
+            .replace(
+              /(^|_)(\w)/g,
+              (_, sep: string, c: string) => (sep ? ' ' : '') + c.toUpperCase(),
             )
         : exception.name;
       if (typeof body === 'string') {

@@ -16,7 +16,10 @@ describe('CategoriesService', () => {
 
   it('addCategory nie ignoruje błędu Supabase (Bill fix pkt 23)', async () => {
     queueQueries(fromMock, [
-      ['categories', createQueryMock({ data: null, error: { message: 'boom' } })],
+      [
+        'categories',
+        createQueryMock({ data: null, error: { message: 'boom' } }),
+      ],
     ]);
 
     await expect(

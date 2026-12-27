@@ -7,7 +7,7 @@
  * - border -> klasa tailwind dla border (statyczna)
  * - hex  -> odpowiadający hex (używany np. do input[type="color"] lub do kontrastu)
  */
-export const PALETTE = [
+const PALETTE = [
   {
     key: "red",
     label: "Red",

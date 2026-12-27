@@ -8,6 +8,7 @@ import { createByModelName } from '@microsoft/tiktokenizer';
 import { Logger } from '@nestjs/common';
 import { IDoc } from 'src/text/text.service';
 import { systemPrompt } from 'src/quizzes/prompts/systemPrompt';
+import type { QuizChunk } from 'src/config/db.types';
 
 export class AgentService {
   private readonly logger = new Logger(AgentService.name);
@@ -47,7 +48,11 @@ export class AgentService {
 
     let formattedContent = '';
     messages.forEach((message) => {
-      formattedContent += `${this.IM_START}${message.role}${this.IM_SEP}${message.content || ''}${this.IM_END}`;
+      const content =
+        typeof message.content === 'string'
+          ? message.content
+          : JSON.stringify(message.content ?? '');
+      formattedContent += `${this.IM_START}${message.role}${this.IM_SEP}${content}${this.IM_END}`;
     });
     formattedContent += `${this.IM_START}assistant${this.IM_SEP}`;
 
@@ -240,7 +245,7 @@ ${fileArr.map((file, idx) => `File ${idx + 1}:\n${file}`).join('\n\n')}
         })) as ChatCompletion;
 
         const str: string = completion.choices[0].message.content || '';
-        const jsonQuiz = JSON.parse(str);
+        const jsonQuiz = JSON.parse(str) as QuizChunk;
 
         return jsonQuiz;
       });

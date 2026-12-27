@@ -1,4 +1,4 @@
-type Difficulty = 'beginner' | 'easy' | 'medium' | 'hard' | 'expert';
+export type Difficulty = 'beginner' | 'easy' | 'medium' | 'hard' | 'expert';
 
 export interface ListQuizResponse {
   id: string;
@@ -8,6 +8,7 @@ export interface ListQuizResponse {
   difficulty: Difficulty;
   color: string | null;
   icon: string | null;
+  quiz_progress: { answered_count: number | null }[];
   isFavorite: boolean;
   completed: boolean;
 }

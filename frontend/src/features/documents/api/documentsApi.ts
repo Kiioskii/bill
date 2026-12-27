@@ -1,4 +1,5 @@
 import api from "@/api/api";
+import { isAxiosError } from "axios";
 import type {
   CreateDocumentPayload,
   DocumentPage,
@@ -84,10 +85,9 @@ export const editDocumentRequest = async (
     });
 
     return response.data;
-  } catch (err: any) {
-    console.log("ERRRORR ERRROR:", err);
-    const message =
-      err.response?.data?.message || err.message || "Unknown error";
+  } catch (err: unknown) {
+    const apiMessage = isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined;
+    const message = apiMessage || (err instanceof Error ? err.message : "Unknown error");
     throw new Error(message);
   }
 };

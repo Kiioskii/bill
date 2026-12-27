@@ -7,6 +7,7 @@ import { FilesService } from 'src/files/files.service';
 import { ListQuizDto } from './dto/list-quiz-dto';
 import { ListQuizResponse } from './dto/list-quiz-response';
 import { QuizAnswerDto, QuizQuestionDto } from './dto/quiz-requests.dto';
+import type { QuizDataRow, QuizListRow } from 'src/config/db.types';
 
 @Injectable()
 export class QuizzesService {
@@ -38,7 +39,7 @@ export class QuizzesService {
         title,
         description,
         fileIds,
-        questionsCount,
+        // questionsCount: liczbę pytań na razie ustala model (prompt), nie request
         difficulty,
         icon,
         color,
@@ -48,7 +49,7 @@ export class QuizzesService {
         const fileName = `${userId}/${fileId}`;
         const { docs } = await this.fileService.processFile(
           fileName,
-          userId!,
+          userId,
           4500,
         );
         const quiz = await this.agentService.generateQuiz(
@@ -60,12 +61,12 @@ export class QuizzesService {
       });
 
       const quizArr = await Promise.all(promiseArr);
-      const count: number = quizArr
+      const count = quizArr
         .flat()
         .reduce((acc, item) => acc + (item?.quiz?.length ?? 0), 0);
 
       const quizRow = {
-        owner_id: dto.userId!,
+        owner_id: dto.userId,
         title,
         description,
         data: quizArr.flat(),
@@ -79,12 +80,11 @@ export class QuizzesService {
       const { data, error } = await supabase
         .from('quizzes')
         .insert([quizRow])
-        .select()
-        .single();
+        .select('id')
+        .single<{ id: string }>();
 
       if (error || !data) {
-        console.log('error', error);
-        throw new Error(error?.message);
+        throw error ?? new Error('No quiz returned');
       }
 
       const quizData = {
@@ -98,7 +98,7 @@ export class QuizzesService {
       ];
 
       await Promise.all(quizPromiseArr);
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Create new quiz failed');
     }
   }
@@ -144,14 +144,12 @@ export class QuizzesService {
         );
       }
 
-      const favoriteSet = new Set(
-        (favoritesRes.data ?? []).map((item) => item.quiz_id),
-      );
-      const completedSet = new Set(
-        (resultsRes.data ?? []).map((item) => item.quiz_id),
-      );
+      const quizIds = (rows: unknown[] | null) =>
+        new Set(((rows ?? []) as { quiz_id: string }[]).map((r) => r.quiz_id));
+      const favoriteSet = quizIds(favoritesRes.data);
+      const completedSet = quizIds(resultsRes.data);
 
-      const response = (quizzesRes.data ?? []).map((item: any) => {
+      const response = (quizzesRes.data as QuizListRow[]).map((item) => {
         return {
           ...item,
           isFavorite: favoriteSet.has(item.id),
@@ -160,7 +158,7 @@ export class QuizzesService {
       });
 
       return response;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'List quizzes failed');
     }
   }
@@ -174,7 +172,7 @@ export class QuizzesService {
     try {
       const { userId, quizId, isFavorite } = dto;
 
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('favorite_quizzes')
         .update({ favorite: isFavorite })
         .eq('user_id', userId)
@@ -183,8 +181,9 @@ export class QuizzesService {
       if (error) {
         throw new Error(error?.message || 'Add to favorites supabase error');
       }
-      return data;
-    } catch (err: any) {
+      // update bez .select() zwraca data = null; frontend nie korzysta z odpowiedzi
+      return null;
+    } catch (err: unknown) {
       throw toHttpError(err, 'Toggle favorite quiz failed');
     }
   }
@@ -205,32 +204,31 @@ export class QuizzesService {
       if (error) {
         throw new Error(error?.message || 'Get quiz data failed');
       }
-      if (!data?.length) throw new NotFoundException('Quiz not found');
+      const quiz = (data as QuizDataRow[] | null)?.[0];
+      if (!quiz) throw new NotFoundException('Quiz not found');
 
-      const favoriteArr = data[0].favorite_questions.map(
-        (item) => item.question,
-      );
+      const favoriteArr = quiz.favorite_questions.map((item) => item.question);
 
       // data = [{ quiz: [...] }, ...] – jeden wpis na plik źródłowy; łączymy pytania ze wszystkich
       // (wcześniej reduce zwracał tylko pytania z ostatniego pliku)
-      const questionsData: any[] = (data[0].data ?? []).flatMap(
-        (item: { quiz?: unknown[] }) => item?.quiz ?? [],
+      const questionsData = (quiz.data ?? []).flatMap(
+        (item) => item?.quiz ?? [],
       );
 
       const questions = questionsData.map((item, index) => {
         return { ...item, isFavorite: favoriteArr.includes(index) };
       });
 
-      const progress = data[0]?.quiz_progress[0]?.answered_count;
+      const progress = quiz.quiz_progress[0]?.answered_count;
 
       const response = {
-        ...data[0],
+        ...quiz,
         questions,
         progress,
       };
 
       return response;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Get quiz data failed');
     }
   }
@@ -253,7 +251,7 @@ export class QuizzesService {
         throw new Error(error?.message || 'Get quiz data failed');
       }
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Save quiz progress failed');
     }
   }
@@ -279,7 +277,7 @@ export class QuizzesService {
         throw new Error(error?.message || 'Add favorite question failed');
       }
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Add favorite question failed');
     }
   }
@@ -304,7 +302,7 @@ export class QuizzesService {
         throw new Error(error?.message || 'Remove favorite question failed');
       }
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Remove favorite question failed');
     }
   }
@@ -333,7 +331,7 @@ export class QuizzesService {
         throw new Error(error?.message || 'Save quiz result failed');
       }
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       throw toHttpError(err, 'Save quiz result failed');
     }
   }
@@ -359,9 +357,6 @@ export class QuizzesService {
       .eq('id', quizId)
       .eq('owner_id', userId);
 
-    if (error) {
-      console.error('err', error);
-      throw new Error(error.message || 'Update quiz failed');
-    }
+    if (error) throw toHttpError(error, 'Update quiz failed');
   }
 }
