@@ -33,8 +33,12 @@ describe('DocumentsService', () => {
     it('zapisuje plik pod userId/uuid i dodaje wiersz dokumentu', async () => {
       const upload = jest.fn().mockResolvedValue({ error: null });
       storageFromMock.mockReturnValue({ upload });
+      const category = createQueryMock({ data: { id: 'cat1' }, error: null });
       const insert = createQueryMock({ data: { id: 'd1' }, error: null });
-      queueQueries(fromMock, [['documents', insert]]);
+      queueQueries(fromMock, [
+        ['categories', category],
+        ['documents', insert],
+      ]);
 
       const result = await service.uploadFile({
         name: 'Doc',
@@ -52,10 +56,34 @@ describe('DocumentsService', () => {
       ]);
     });
 
+    it('odrzuca cudzą kategorię przed zapisem pliku (Bill fix N4)', async () => {
+      const upload = jest.fn();
+      storageFromMock.mockReturnValue({ upload });
+      const category = createQueryMock({ data: null, error: null });
+      queueQueries(fromMock, [['categories', category]]);
+
+      await expect(
+        service.uploadFile({
+          name: 'Doc',
+          categoryId: 'cat-of-user-b',
+          file,
+          userId: 'user-a',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(category.eqFilters()).toEqual([
+        ['id', 'cat-of-user-b'],
+        ['user_id', 'user-a'],
+      ]);
+      expect(upload).not.toHaveBeenCalled();
+    });
+
     it('nie zapisuje wiersza, gdy upload do storage się nie powiódł', async () => {
       storageFromMock.mockReturnValue({
         upload: jest.fn().mockResolvedValue({ error: new Error('fail') }),
       });
+      queueQueries(fromMock, [
+        ['categories', createQueryMock({ data: { id: 'cat1' }, error: null })],
+      ]);
 
       await expect(
         service.uploadFile({
@@ -65,7 +93,7 @@ describe('DocumentsService', () => {
           userId: 'user-a',
         }),
       ).rejects.toThrow('File upload error');
-      expect(fromMock).not.toHaveBeenCalled();
+      expect(fromMock).toHaveBeenCalledTimes(1); // tylko sprawdzenie kategorii, bez insertu
     });
   });
 

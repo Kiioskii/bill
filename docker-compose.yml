@@ -10,7 +10,10 @@ services:
         condition: service_healthy
     networks:
       - app_network
-    # SUPABASE_*, OPENAI_API_KEY itd. (plik nie trafia do obrazu ani do repo)
+    # SUPABASE_*, OPENAI_API_KEY itd. (plik nie trafia do obrazu ani do repo).
+    # Plik musi istnieć: cp backend/.env.example backend/.env (szczegóły w README).
+    # Od Compose 2.24 można go zrobić opcjonalnym (`path: ./backend/.env` + `required: false`),
+    # ale backend i tak nie wystartuje bez tych zmiennych.
     env_file:
       - ./backend/.env
     environment:

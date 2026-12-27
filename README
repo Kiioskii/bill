@@ -1,0 +1,42 @@
+# Bill
+
+Aplikacja do zarządzania dokumentami (PDF/DOCX) z kategoriami, generowaniem quizów przez OpenAI
+i ekstrakcją danych z wyciągów bankowych.
+
+| Usługa | Katalog | Port |
+|---|---|---|
+| backend (NestJS) | `backend/` | 3000 |
+| frontend (React, nginx) | `frontend/` | 5173 |
+| pdf-service (FastAPI) | `services/pdf/` | 8000 (tylko localhost) |
+
+## Uruchomienie (Docker Compose)
+
+1. Utwórz pliki konfiguracyjne z szablonów i uzupełnij wartości:
+
+   ```bash
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   ```
+
+   - `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_JWT_KEY`, `OPENAI_API_KEY`.
+     Bez tego pliku `docker compose up` kończy się błędem `env file ... not found`,
+     a bez zmiennych backend nie wystartuje (wypisze, których brakuje).
+   - `frontend/.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (wartości publiczne,
+     wbudowywane w JS przy buildzie). Bez nich frontend pokaże komunikat o brakującej konfiguracji.
+
+   Pliki `.env` są w `.gitignore`: nie commituj ich.
+
+2. Zbuduj i uruchom:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Frontend: http://localhost:5173, API: http://localhost:3000 (`/healthz`, `/readyz`).
+
+Opcjonalnie dla pdf-service: `ALLOWED_FILE_HOSTS` (np. `xyz.supabase.co`) ogranicza hosty,
+z których wolno pobierać PDF-y; ustaw w środowisku albo w pliku `.env` w katalogu głównym.
+
+## Praca lokalna bez Dockera
+
+Komendy dla każdej usługi (dev, testy, lint) są w `CLAUDE.md`.

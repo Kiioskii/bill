@@ -39,6 +39,9 @@ export class DocumentsService {
     const uniqueId = uuidv4();
     const { name, categoryId, file, userId } = params;
 
+    // Dokument można przypiąć tylko do własnej kategorii (sprawdzane przed zapisem pliku do storage)
+    await this.assertCategoryOwner(userId, categoryId);
+
     const { error } = await supabase.storage
       .from('documents')
       .upload(`${userId}/${uniqueId}`, file.buffer, {
@@ -221,13 +224,7 @@ export class DocumentsService {
 
     // Przeniesienie do kategorii: tylko do własnej
     if (column === 'category_id') {
-      const { data: category } = await supabase
-        .from('categories')
-        .select('id')
-        .eq('id', value)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (!category) throw new NotFoundException('Category not found');
+      await this.assertCategoryOwner(userId, value);
     }
 
     const { data, error } = await supabase
@@ -246,5 +243,21 @@ export class DocumentsService {
     }
 
     return data[0];
+  }
+
+  /** Kategoria musi istnieć i należeć do użytkownika; cudza lub brakująca -> 404 (nie zdradzamy, że istnieje). */
+  private async assertCategoryOwner(userId: string, categoryId: string) {
+    const { data: category, error } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('id', categoryId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      this.logger.error('Supabase category lookup failed', error);
+      throw new InternalServerErrorException('Category lookup failed');
+    }
+    if (!category) throw new NotFoundException('Category not found');
   }
 }
