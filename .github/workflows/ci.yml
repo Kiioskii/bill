@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# Nowy push do tej samej gałęzi anuluje poprzedni, niedokończony przebieg
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Minimalne uprawnienia GITHUB_TOKEN (least privilege); job `images` dostaje więcej
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 # promptfoo w devDependencies ciągnie Playwrighta
+      - run: npm run lint:ci
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
+      # e2e kończą się przed warstwą danych; zmienne testowe ustawia jest.setup.ts (bez sekretów)
+      - run: npm run test:e2e -- --ci
+      - run: npm run build
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build # tsc -b && vite build
+
+  pdf-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/pdf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/pdf/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q .
+      # Czy aplikacja się importuje (zależności, składnia); testy pytest dojdą w P2
+      - run: python -c "import app"
+
+  images:
+    needs: [backend, frontend, pdf-service]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload wyników Trivy do zakładki Security
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            context: backend
+          - name: frontend
+            context: frontend
+          - name: pdf-service
+            context: services/pdf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          load: true # obraz zostaje lokalnie dla Trivy
+          push: false # push do ECR przez OIDC dopiero w Etapie 4
+          tags: bill-${{ matrix.name }}:${{ github.sha }}
+          build-args: |
+            VITE_API_URL=/api/
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      # 1) Raport ze wszystkimi znaleziskami do zakładki Security
+      - name: Trivy scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: bill-${{ matrix.name }}:${{ github.sha }}
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          ignore-unfixed: true
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-${{ matrix.name }}
+
+      # 2) Bramka: podatność CRITICAL z dostępną poprawką zatrzymuje pipeline
+      - name: Trivy gate (CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: bill-${{ matrix.name }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
